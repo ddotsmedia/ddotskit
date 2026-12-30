@@ -1,0 +1,19 @@
+* { box-sizing: border-box; }
+body { margin: 0; background: #e4e5ee; color: #171636; font-family: var(--font-text); }
+.viewer-bar { position: sticky; top: 0; z-index: 9; display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; justify-content: space-between; padding: 12px 24px; background: #fff; border-bottom: 1px solid #c9cadb; }
+.viewer-bar p { margin: 0; font-size: 15px; }
+.viewer-bar span { color: #56557a; }
+.viewer-controls { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+.viewer-controls button { font: inherit; font-size: 14px; min-height: 32px; padding: 4px 12px; border: 1px solid #7c7b9c; background: #fff; color: #171636; cursor: pointer; }
+.viewer-controls button:first-child { border-start-start-radius: 8px; border-end-start-radius: 8px; }
+.viewer-controls button:last-child { border-start-end-radius: 8px; border-end-end-radius: 8px; }
+.viewer-controls button + button { border-inline-start: 0; }
+.viewer-controls button[aria-pressed="true"] { background: #171636; color: #fff; }
+.viewer-controls button:focus-visible { outline: 3px solid #6042de; outline-offset: 2px; }
+.viewer-stage { display: flex; gap: 32px; align-items: flex-start; padding: 24px; }
+.viewer-stage > figure { margin: 0; flex: 1 1 0; min-width: 0; }
+.viewer-stage > figure:last-child { flex: 0 0 375px; max-width: 100%; }
+.viewer-stage > figure > figcaption { margin-block-end: 8px; font-size: 14px; color: #56557a; }
+.frame-fit { overflow: hidden; border-radius: 12px; box-shadow: 0 1px 2px #17163622, 0 12px 32px #1716361c; }
+.frame { transform-origin: 0 0; container-type: inline-size; }
+@media (max-width: 900px) { .viewer-stage { flex-direction: column; padding: 16px; } .viewer-stage > figure { width: 100%; } .viewer-stage > figure:last-child { flex: none; } }

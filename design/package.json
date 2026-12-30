@@ -1,0 +1,11 @@
+{
+  "name": "@ddotskit/design",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": { "build": "node build.mjs" },
+  "devDependencies": {
+    "@fontsource-variable/anek-latin": "6.0.1",
+    "@fontsource/ibm-plex-sans-arabic": "6.0.0"
+  }
+}
