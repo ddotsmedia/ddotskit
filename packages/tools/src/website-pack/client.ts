@@ -14,7 +14,7 @@ export type WorkerLike = Pick<Worker, "postMessage" | "terminate" | "onmessage" 
 
 export interface ClientOptions {
   createWorker: () => WorkerLike;
-  loadWebpEncoder: () => Promise<WebAssembly.Module>;
+  loadWebpEncoder: () => Promise<ArrayBuffer>;
   /** A worker stopped by the system for using too much memory may never report it. */
   timeoutMs?: number;
 }
@@ -79,8 +79,8 @@ export class WorkerClient {
             break;
           case "need-webp-encoder":
             this.#options.loadWebpEncoder().then(
-              (module) => worker.postMessage({ type: "webp-encoder", module }),
-              () => worker.postMessage({ type: "webp-encoder", module: undefined }),
+              (code) => worker.postMessage({ type: "webp-encoder", code }),
+              () => worker.postMessage({ type: "webp-encoder", code: undefined }),
             );
             break;
           case "done":

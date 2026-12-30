@@ -16,7 +16,7 @@ let giveEncoder: ((message: EncoderMessage) => void) | undefined;
 
 function loadWebpEncoder(): Promise<WebAssembly.Module> {
   return new Promise((resolve, reject) => {
-    giveEncoder = ({ module }) => (module ? resolve(module) : reject(new Refusal("process")));
+    giveEncoder = ({ code }) => (code ? resolve(WebAssembly.compile(code)) : reject(new Refusal("process")));
     send({ type: "need-webp-encoder" });
   });
 }

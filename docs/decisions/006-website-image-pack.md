@@ -7,6 +7,7 @@
 - Up to three workers run at a time, limited by an estimate of decoded pixels. Phones and devices with 4 GB of memory or less use one.
 - Retrying or continuing starts a new job that keeps every finished image.
 - The worker is a separate file served with `default-src 'none'`. The page downloads the WebP encoder and hands it over, and only when the browser cannot write WebP itself.
+- Each worker compiles its own copy of that encoder. Sharing one compiled copy crashed the page in WebKit on macOS in about 1 of 20 busy runs, inside WebKit's own code (`CalleeGroup::tryReserveCalleeForInstall`).
 - The interface uses plain CSS and the browser's own controls. Tailwind, Radix, Lucide and next-intl from the plan were not needed.
 - Each language has its own pages, so a visitor downloads one language only.
 

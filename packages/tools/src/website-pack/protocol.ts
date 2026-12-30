@@ -20,4 +20,8 @@ export type WorkerMessage =
   | { type: "failed"; code: WorkerFailure };
 
 export type WorkerFailure = "decode" | "process" | "verification" | "export";
-export type EncoderMessage = { type: "webp-encoder"; module: WebAssembly.Module | undefined };
+/**
+ * Carries the encoder's file, not compiled code. WebKit can crash when several workers run
+ * one shared compiled module, so each worker compiles its own.
+ */
+export type EncoderMessage = { type: "webp-encoder"; code: ArrayBuffer | undefined };
