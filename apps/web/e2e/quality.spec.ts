@@ -1,0 +1,88 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+import { addFiles, edge, make, outcome, photographs } from "./pack.ts";
+
+const pages = ["/", "/website-image-pack/", "/recipes/", "/privacy/", "/settings/"];
+
+async function expectAccessible(page: Page) {
+  // Colours must be measured after movement has finished.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+  expect(violations.map(({ id, nodes }) => ({ id, targets: nodes.map(({ target }) => target.join(" ")) }))).toEqual([]);
+}
+const expectNoSideways = async (page: Page) => expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`every page is accessible and fits a phone, ${colorScheme}`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme });
+    await page.setViewportSize({ width: 360, height: 740 });
+    for (const address of pages.flatMap((path) => [path, `/ar${path}`])) {
+      await page.goto(address);
+      await expect(page.locator("html")).toHaveAttribute("dir", address.startsWith("/ar/") ? "rtl" : "ltr");
+      await expectAccessible(page);
+      await expectNoSideways(page);
+    }
+  });
+}
+
+test("the workspace and results are accessible with files open", async ({ page }) => {
+  await page.goto("/website-image-pack/");
+  await addFiles(page, [...photographs.slice(0, 2), edge("damaged.jpg")]);
+  await expect(page.getByTestId("progress")).toHaveText("2 photographs will make 6 images");
+  await expectAccessible(page);
+  await make(page);
+  await expect(outcome(page)).toHaveText("6 images are ready");
+  await expect(outcome(page)).toBeFocused();
+  await expectAccessible(page);
+  await page.setViewportSize({ width: 360, height: 740 });
+  await expectAccessible(page);
+  await expectNoSideways(page);
+});
+
+test("the whole workflow works from the keyboard", async ({ page, browserName }) => {
+  // Safari's default keyboard setting skips buttons, which Playwright's WebKit copies.
+  test.skip(browserName === "webkit", "WebKit moves between buttons only with a system setting");
+  await page.goto("/website-image-pack/");
+  await addFiles(page, photographs.slice(0, 2));
+  await expect(page.getByRole("button", { name: "Make 6 images" })).toBeEnabled();
+  const press = async (name: RegExp) => {
+    for (let presses = 0; presses < 60; presses++) {
+      await page.keyboard.press("Tab");
+      const label = await page.evaluate(() => document.activeElement?.getAttribute("aria-label") ?? document.activeElement?.textContent ?? "");
+      if (name.test(label)) return page.keyboard.press("Enter");
+    }
+    throw new Error(`Could not reach ${name}`);
+  };
+  await press(/^Make 6 images$/);
+  await expect(outcome(page)).toHaveText("6 images are ready");
+  const download = page.waitForEvent("download");
+  await press(/^Export ZIP$/);
+  expect((await download).suggestedFilename()).toBe("website-images.zip");
+});
+
+test("pages stay within their JavaScript budgets", async ({ page, browserName }) => {
+  test.skip(browserName !== "chromium", "Transfer sizes come from Chromium's network log");
+  const session = await page.context().newCDPSession(page);
+  await session.send("Network.enable");
+  await session.send("Network.setCacheDisabled", { cacheDisabled: true });
+  const scripts = new Set<string>();
+  let bytes = 0;
+  session.on("Network.responseReceived", ({ requestId, type }) => type === "Script" && scripts.add(requestId));
+  session.on("Network.loadingFinished", ({ requestId, encodedDataLength }) => {
+    if (scripts.has(requestId)) bytes += encodedDataLength;
+  });
+  for (const [address, budget] of [["/", 200_000], ["/website-image-pack/", 230_000]] as const) {
+    bytes = 0;
+    await page.goto(address, { waitUntil: "networkidle" });
+    test.info().annotations.push({ type: "weight", description: `${address} ${Math.round(bytes / 1000)} kB` });
+    console.log(`${address} loads ${Math.round(bytes / 1000)} kB of JavaScript`);
+    expect(bytes).toBeGreaterThan(0);
+    expect(bytes).toBeLessThan(budget);
+  }
+});
+
+test("a missing page answers in both languages", async ({ page }) => {
+  const response = await page.goto("/nothing-here/");
+  expect(response?.status()).toBe(404);
+  await expect(page.getByRole("heading", { name: "هذه الصفحة غير موجودة" })).toBeVisible();
+});

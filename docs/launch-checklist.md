@@ -4,13 +4,13 @@ A tool moves to Done only when its route, contract tests, limits, sample, guidan
 
 | ID | Studio | Tool | Status |
 |---|---|---|---|
-| I01 | Image | Resize | Not started |
+| I01 | Image | Resize | Works in the website image pack |
 | I02 | Image | Crop | Not started |
-| I03 | Image | Convert | Not started |
+| I03 | Image | Convert | Works in the website image pack |
 | I04 | Image | Compress to a target size | Not started |
-| F01 | Files | Batch rename | Not started |
+| F01 | Files | Batch rename | Works in the website image pack |
 | F02 | Files | Find duplicates | Not started |
-| F03 | Files | Create ZIP | Not started |
+| F03 | Files | Create ZIP | Works in the website image pack |
 | F04 | Files | Extract ZIP | Not started |
 | P01 | PDF | Merge | Not started |
 | P02 | PDF | Split | Not started |

@@ -10,3 +10,6 @@ trials/results/
 .env*
 trials/site/public/
 next-env.d.ts
+apps/web/public/engine/
+apps/web/public/licenses.txt
+apps/web/results/

@@ -199,6 +199,11 @@ export class PackSession {
     this.#publish();
   }
 
+  /** Can be undone. */
+  resetToDefaults(): void {
+    this.change(defaultPackSettings);
+  }
+
   async #check(added: PackSource[]): Promise<void> {
     const client = (this.#checker = new WorkerClient(this.#options));
     for (const { id, file } of added) {

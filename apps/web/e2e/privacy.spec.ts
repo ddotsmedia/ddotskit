@@ -1,0 +1,40 @@
+import { expect, test } from "@playwright/test";
+import { addFiles, edge, exportPack, make, outcome, photographs } from "./pack.ts";
+
+test("nothing about a file leaves the page, the console or the browser's storage", async ({ page }) => {
+  const requests: { method: string; url: string; body: string | null }[] = [];
+  const messages: string[] = [];
+  page.on("request", (request) => requests.push({ method: request.method(), url: request.url(), body: request.postData() }));
+  page.on("console", (message) => messages.push(message.text()));
+  page.on("pageerror", (error) => messages.push(error.message));
+
+  await page.goto("/website-image-pack/");
+  await expect(page.getByRole("button", { name: "Choose photographs" })).toBeVisible();
+  const before = requests.length;
+  await addFiles(page, [...photographs.slice(0, 3), edge("damaged.jpg"), edge("no-pixels.jpg")]);
+  await make(page);
+  await expect(outcome(page)).toHaveText("9 images are ready", { timeout: 30_000 });
+  await exportPack(page);
+
+  // Only DdotsKit's own program files may load after files are added.
+  for (const { method, url, body } of requests.slice(before).filter(({ url }) => !url.startsWith("blob:"))) {
+    expect({ method, body }).toEqual({ method: "GET", body: null });
+    expect(new URL(url).pathname).toMatch(/^\/(engine\/(pack|webp-encoder)\.[0-9a-f]{12}\.(worker\.js|wasm)|_next\/static\/[\w./~-]+)$/);
+  }
+  const everything = JSON.stringify([requests.filter(({ url }) => !url.startsWith("blob:")), messages]);
+  expect(everything).not.toMatch(/photo-0|damaged|no-pixels/);
+  expect(messages).toEqual([]);
+  expect(await page.evaluate(async () => [localStorage.length, sessionStorage.length, (await indexedDB.databases()).length, document.cookie])).toEqual([0, 0, 0, ""]);
+});
+
+test("the browser blocks the image worker from the network", async ({ page, request }) => {
+  let policy: string | undefined;
+  page.on("response", (response) => {
+    if (response.url().endsWith(".worker.js")) policy = response.headers()["content-security-policy"];
+  });
+  await page.goto("/website-image-pack/");
+  const [worker] = await Promise.all([page.waitForEvent("worker"), addFiles(page, photographs)]);
+  expect(await worker.evaluate(() => fetch("/leak").then(() => "sent", () => "blocked"))).toBe("blocked");
+  expect(await (await request.get("/leaks")).json()).toBe(0);
+  expect(policy).toBe("default-src 'none'; script-src 'wasm-unsafe-eval'; connect-src 'none'");
+});
