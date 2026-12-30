@@ -210,6 +210,28 @@ importers:
         specifier: 6.0.0
         version: 6.0.0
 
+  packages/codecs:
+    dependencies:
+      '@jsquash/webp':
+        specifier: 1.5.0
+        version: 1.5.0
+      fflate:
+        specifier: 0.8.4
+        version: 0.8.4
+    devDependencies:
+      '@types/node':
+        specifier: 24.10.1
+        version: 24.10.1
+      fast-check:
+        specifier: 5.0.1
+        version: 5.0.1
+      typescript:
+        specifier: 6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: 5.1.2
+        version: 5.1.2(@types/node@24.10.1)(jsdom@31.3.0)(vite@8.4.6(@types/node@24.10.1)(esbuild@0.28.2))
+
   packages/engine:
     dependencies:
       zod:
@@ -232,6 +254,31 @@ importers:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
+      fast-check:
+        specifier: 5.0.1
+        version: 5.0.1
+      typescript:
+        specifier: 6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: 5.1.2
+        version: 5.1.2(@types/node@24.10.1)(jsdom@31.3.0)(vite@8.4.6(@types/node@24.10.1)(esbuild@0.28.2))
+
+  packages/tools:
+    dependencies:
+      '@ddotskit/codecs':
+        specifier: workspace:*
+        version: link:../codecs
+      '@ddotskit/engine':
+        specifier: workspace:*
+        version: link:../engine
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@types/node':
+        specifier: 24.10.1
+        version: 24.10.1
       fast-check:
         specifier: 5.0.1
         version: 5.0.1

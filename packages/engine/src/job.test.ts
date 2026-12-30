@@ -34,9 +34,10 @@ describe("job", () => {
 
   it("retries failures without repeating successes", () => {
     const partial = play(start("a", "b"), ...check("a"), { type: "item-failed", failure: failure("b") });
-    const retried = play(partial, { type: "retry-failed" }, { type: "validate" }, { type: "run" }, ...check("b"));
-    expect(retried.status).toBe("completed");
-    expect(retried.items.a).toBe(partial.items.a);
+    const retried = play(createJob("again", ["a", "b"], new Map([["a", ["a-out"]]])), { type: "validate" }, { type: "run" });
+    expect(retried.items.a).toEqual(partial.items.a);
+    expect(() => advance(retried, { type: "item-started", itemId: "a" })).toThrow();
+    expect(play(retried, ...check("b")).status).toBe("completed");
   });
 
   it("refuses late results after cancelling", () => {
@@ -57,7 +58,7 @@ describe("job", () => {
       { weight: 6, arbitrary: itemId.map((id): JobEvent => ({ type: "item-started", itemId: id })) },
       { weight: 6, arbitrary: itemId.map((id): JobEvent => ({ type: "item-checked", itemId: id, artifactIds: [] })) },
       { weight: 3, arbitrary: itemId.map((id): JobEvent => ({ type: "item-failed", failure: failure(id) })) },
-      { weight: 1, arbitrary: fc.constantFrom<JobEvent>({ type: "validate" }, { type: "run" }, { type: "cancel" }, { type: "retry-failed" }) },
+      { weight: 1, arbitrary: fc.constantFrom<JobEvent>({ type: "validate" }, { type: "run" }, { type: "cancel" }) },
     );
     fc.assert(
       fc.property(fc.array(event, { maxLength: 60 }), (events) => {

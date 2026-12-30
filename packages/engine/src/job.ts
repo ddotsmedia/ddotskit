@@ -39,13 +39,20 @@ export type JobEvent =
   /** Sent only after the output was reopened and matched the plan. */
   | { type: "item-checked"; itemId: string; artifactIds: string[] }
   | { type: "item-failed"; failure: Failure }
-  | { type: "cancel" }
-  | { type: "retry-failed" };
+  | { type: "cancel" };
 
-export function createJob(id: string, itemIds: readonly string[]): Job {
+/**
+ * A retry is a new job that starts with the outputs already finished, so they are never made twice.
+ * `finished` maps an item to its artifacts.
+ */
+export function createJob(id: string, itemIds: readonly string[], finished: ReadonlyMap<string, string[]> = new Map()): Job {
   if (itemIds.length === 0) throw new Error("A job needs at least one item");
   if (new Set(itemIds).size !== itemIds.length) throw new Error("Item ids must be unique");
-  return { id, status: "queued", items: Object.fromEntries(itemIds.map((item) => [item, { status: "waiting" }])) };
+  const start = (item: string): ItemState => {
+    const artifactIds = finished.get(item);
+    return artifactIds ? { status: "checked", artifactIds } : { status: "waiting" };
+  };
+  return { id, status: "queued", items: Object.fromEntries(itemIds.map((item) => [item, start(item)])) };
 }
 
 export const isActive = (job: Job) => job.status === "queued" || job.status === "validating" || job.status === "running";
@@ -84,9 +91,6 @@ export function advance(job: Job, event: JobEvent): Job {
         status: "cancelled",
         items: mapItems(job, (item) => (item.status === "waiting" || item.status === "running" ? { status: "cancelled" } : item)),
       };
-    case "retry-failed":
-      if (job.status !== "partial" && job.status !== "failed") refuse();
-      return { ...job, status: "queued", items: mapItems(job, (item) => (item.status === "failed" ? { status: "waiting" } : item)) };
   }
 }
 
