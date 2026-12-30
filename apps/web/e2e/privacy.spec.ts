@@ -1,4 +1,5 @@
 import "./sampling.ts";
+import { readdirSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { addFiles, edge, exportPack, make, outcome, photographs } from "./pack.ts";
 
@@ -34,13 +35,15 @@ test("nothing about a file leaves the page, the console or the browser's storage
 });
 
 test("the browser blocks the image worker from the network", async ({ page, request }) => {
-  let policy: string | undefined;
-  page.on("response", (response) => {
-    if (response.url().endsWith(".worker.js")) policy = response.headers()["content-security-policy"];
-  });
+  // A worker of the test's own, because the page stops its workers as soon as they have finished.
+  const file = readdirSync(new URL("../out/engine", import.meta.url)).find((name) => name.endsWith(".worker.js"))!;
   await page.goto("/website-image-pack/");
-  const [worker] = await Promise.all([page.waitForEvent("worker"), addFiles(page, photographs)]);
+  const [worker, response] = await Promise.all([
+    page.waitForEvent("worker"),
+    request.get(`/engine/${file}`),
+    page.evaluate((address) => void Object.assign(window, { kept: new Worker(address) }), `/engine/${file}`),
+  ]);
   expect(await worker.evaluate(() => fetch("/leak").then(() => "sent", () => "blocked"))).toBe("blocked");
   expect(await (await request.get("/leaks")).json()).toBe(0);
-  expect(policy).toBe("default-src 'none'; script-src 'wasm-unsafe-eval'; connect-src 'none'");
+  expect(response.headers()["content-security-policy"]).toBe("default-src 'none'; script-src 'wasm-unsafe-eval'; connect-src 'none'");
 });

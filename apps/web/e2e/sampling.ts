@@ -2,7 +2,7 @@ import { execSync } from "node:child_process";
 import { test } from "@playwright/test";
 
 test.afterEach(async ({ page }) => {
-  if (test.info().status === test.info().expectedStatus) return;
+  if (!["failed", "timedOut"].includes(test.info().status ?? "")) return;
   test.setTimeout(test.info().timeout + 60_000);
   const state = page.evaluate(() => `${document.querySelector("[data-testid=progress]")?.textContent} | visible=${document.visibilityState} | ${[...document.querySelectorAll(".dot-matrix__dot")].map((dot) => (dot as HTMLElement).dataset.status![0]).join("")}`).catch(String);
   console.log("STATE", test.info().title, await Promise.race([state, new Promise((resolve) => setTimeout(() => resolve("PAGE BLOCKED"), 5000))]));
