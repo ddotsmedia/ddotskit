@@ -20,4 +20,6 @@ jobs:
       - run: pip install -r apps/web/requirements.txt
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @ddotskit/trials exec playwright install webkit
-      - run: pnpm --filter @ddotskit/web e2e demonstration privacy --project=webkit --workers=3 --repeat-each=14 --max-failures=2
+      - run: pnpm --filter @ddotskit/web e2e demonstration privacy --project=webkit --workers=3 --repeat-each=14 --max-failures=3
+      - if: always()
+        run: sleep 15; python3 crash.py
