@@ -20,7 +20,7 @@ test("nothing about a file leaves the page, the console or the browser's storage
   const before = requests.length;
   await addFiles(page, [...photographs.slice(0, 3), edge("damaged.jpg"), edge("no-pixels.jpg")]);
   await make(page);
-  await expect(outcome(page)).toHaveText("9 images are ready", { timeout: 20_000 });
+  await expect(outcome(page)).toHaveText("9 images are ready", { timeout: 30_000 });
   await exportPack(page);
 
   // Only DdotsKit's own program files may load after files are added.

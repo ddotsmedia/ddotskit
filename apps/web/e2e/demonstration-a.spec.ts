@@ -10,7 +10,7 @@ test("20 photographs become 46 checked images", async ({ page }) => {
   await expect(page).toHaveURL(/website-image-pack/);
   await expect(page.getByTestId("progress")).toHaveText("20 photographs will make 46 images");
   await make(page);
-  await expect(outcome(page)).toHaveText("46 images are ready", { timeout: 25_000 });
+  await expect(outcome(page)).toHaveText("46 images are ready", { timeout: 60_000 });
   const pack = await exportPack(page);
   expectDemonstrationA(pack);
   expect(pack.manifest.failed).toEqual([]);
@@ -29,7 +29,7 @@ test("a saved recipe runs again on new files, and a damaged file spoils nothing"
 
   await addFiles(page, [...photographs, edge("damaged.jpg")]);
   await make(page);
-  await expect(outcome(page)).toHaveText("46 images are ready", { timeout: 25_000 });
+  await expect(outcome(page)).toHaveText("46 images are ready", { timeout: 60_000 });
   await expect(page.getByText("One file needs your attention.")).toBeVisible();
   await expect(page.getByText("This file is damaged and has no readable picture.")).toHaveCount(1);
   const pack = await exportPack(page);

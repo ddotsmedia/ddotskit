@@ -1,11 +1,11 @@
 import { PackSession } from "@ddotskit/tools/website-pack";
 
-let encoder: Promise<WebAssembly.Module> | undefined;
+let encoder: Promise<ArrayBuffer> | undefined;
 
-function loadWebpEncoder(): Promise<WebAssembly.Module> {
+function loadWebpEncoder(): Promise<ArrayBuffer> {
   encoder ??= fetch(process.env.NEXT_PUBLIC_WEBP_ENCODER!).then((response) => {
     if (!response.ok) throw new Error("The WebP encoder did not load");
-    return WebAssembly.compileStreaming(response);
+    return response.arrayBuffer();
   });
   // A failed download must not block the next try.
   encoder.catch(() => (encoder = undefined));
