@@ -1,0 +1,42 @@
+/* Colour pairs are checked for contrast in tokens.test.ts. */
+:root {
+  color-scheme: light;
+  --ink: #171636;
+  --ink-soft: #56557a;
+  --canvas: #f5f6f9;
+  --surface: #ffffff;
+  --line: #d9dae6;
+  --control: #7c7b9c;
+  --action: #6042de;
+  --on-action: #ffffff;
+  --dot-checked: #6042de;
+  --dot-failed: #b3261e;
+  /* Decoration on ink only. On the light canvas its contrast is 1.1:1. */
+  --mint: #89ffde;
+
+  --space-1: 8px;
+  --space-2: 16px;
+  --space-3: 24px;
+  --space-4: 32px;
+  --space-6: 48px;
+  --space-8: 64px;
+  --radius-panel: 20px;
+  --radius-control: 10px;
+
+  --font-text: "Anek Latin Variable", "IBM Plex Sans Arabic", "Anek Malayalam Variable", sans-serif;
+  --font-code: "IBM Plex Mono", monospace;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ink: #f1f0fb;
+  --ink-soft: #b4b2d6;
+  --canvas: #171636;
+  --surface: #201f47;
+  --line: #3a3968;
+  --control: #8582b8;
+  --action: #9c86ff;
+  --on-action: #171636;
+  --dot-checked: #9c86ff;
+  --dot-failed: #ff8f85;
+}

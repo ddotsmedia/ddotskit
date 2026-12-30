@@ -1,0 +1,12 @@
+node_modules/
+.turbo/
+.next/
+out/
+storybook-static/
+test-results/
+playwright-report/
+trials/results/
+*.log
+.env*
+trials/site/public/
+next-env.d.ts

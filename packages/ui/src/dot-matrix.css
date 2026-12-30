@@ -1,0 +1,74 @@
+.dot-matrix {
+  display: grid;
+  gap: var(--space-2);
+  color: var(--ink);
+  font-family: var(--font-text);
+}
+.dot-matrix__label {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 14px;
+}
+.dot-matrix__dots {
+  display: flex;
+  flex-wrap: wrap;
+}
+/* 24px keeps every dot at the WCAG 2.2 minimum target size. */
+.dot-matrix__dot {
+  inline-size: 24px;
+  block-size: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.dot-matrix__dot:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -1px;
+}
+.dot-matrix__dot::before {
+  content: "";
+  box-sizing: border-box;
+  inline-size: 14px;
+  block-size: 14px;
+  border: 2px solid var(--control);
+  border-radius: 50%;
+}
+.dot-matrix__dot[data-status="running"]::before {
+  border-color: var(--dot-checked);
+  background: linear-gradient(var(--dot-checked), var(--dot-checked)) bottom / 100% 50% no-repeat;
+}
+.dot-matrix__dot[data-status="checked"]::before {
+  border-color: var(--dot-checked);
+  background: var(--dot-checked);
+}
+/* Failed and cancelled differ in shape as well as colour. */
+.dot-matrix__dot[data-status="failed"]::before {
+  border-color: var(--dot-failed);
+  border-radius: 2px;
+  background: var(--dot-failed);
+  transform: rotate(45deg) scale(0.86);
+}
+.dot-matrix__dot[data-status="cancelled"]::before {
+  block-size: 2px;
+  border-width: 1px;
+  border-radius: 0;
+}
+.dot-matrix__dot[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dot-matrix__dot::before {
+    transition: background-color 160ms ease-out, border-color 160ms ease-out;
+  }
+}
+@media (forced-colors: active) {
+  .dot-matrix__dot[data-status="checked"]::before,
+  .dot-matrix__dot[data-status="failed"]::before {
+    background: CanvasText;
+    forced-color-adjust: none;
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "name": "ddotskit",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.31.0",
+  "engines": { "node": ">=22.22.2" },
+  "scripts": {
+    "check": "pnpm lint && turbo run typecheck test",
+    "lint": "eslint .",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "storybook": "pnpm --filter @ddotskit/ui storybook",
+    "trials": "pnpm --filter @ddotskit/trials trials"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "eslint": "10.17.0",
+    "turbo": "2.11.17",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.77.0"
+  }
+}
