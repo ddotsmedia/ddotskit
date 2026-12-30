@@ -3,6 +3,7 @@ import { nameTokens } from "@ddotskit/engine";
 import { outputTypes, toRecipe, widthRange, type PackSnapshot } from "@ddotskit/tools/website-pack";
 import { useState, type FormEvent } from "react";
 import { useLanguage } from "../components/language.tsx";
+import { useStarted } from "../components/use-started.ts";
 import { saveRecipe } from "../storage/recipes.ts";
 import { formatNames } from "./format-names.ts";
 import { openRecipe } from "./open-recipe.ts";
@@ -90,6 +91,7 @@ function NamePattern({ pattern, example }: { pattern: string; example: string | 
 
 function SaveRecipe({ pack, name, id }: { pack: PackSnapshot; name: string; id: string | undefined }) {
   const { t } = useLanguage();
+  const started = useStarted();
   const [outcome, setOutcome] = useState<{ worked: boolean; settings: PackSnapshot["settings"]; name: string }>();
   async function save(event: FormEvent) {
     event.preventDefault();
@@ -102,8 +104,8 @@ function SaveRecipe({ pack, name, id }: { pack: PackSnapshot; name: string; id: 
   return (
     <form className="stack" onSubmit={(event) => void save(event)}>
       <label htmlFor="recipe-name"><h3>{t.recipe.name}</h3></label>
-      <input id="recipe-name" type="text" dir="auto" required maxLength={80} value={name} onChange={(event) => openRecipe.set({ ...(id && { id }), name: event.target.value })} />
-      <button type="submit" disabled={name.trim() === ""}>{t.recipe.save}</button>
+      <input id="recipe-name" type="text" dir="auto" required disabled={!started} maxLength={80} value={name} onChange={(event) => openRecipe.set({ ...(id && { id }), name: event.target.value })} />
+      <button type="submit" disabled={!started || name.trim() === ""}>{t.recipe.save}</button>
       <p role="status" className={current?.worked === false ? "error" : "hint"}>{current && (current.worked ? t.recipe.saved : t.recipe.saveFailed)}</p>
     </form>
   );
@@ -112,12 +114,13 @@ function SaveRecipe({ pack, name, id }: { pack: PackSnapshot; name: string; id: 
 export function RecipeSettings({ pack, running, name, id }: { pack: PackSnapshot; running: boolean; name: string; id: string | undefined }) {
   const { t } = useLanguage();
   const session = getPackSession();
+  const started = useStarted();
   const { settings } = pack;
   const transparent = settings.format === "image/jpeg" && pack.sources.some(({ info }) => info?.mayBeTransparent);
   return (
     <section className="settings panel" aria-labelledby="recipe-title">
       <h2 id="recipe-title">{t.recipe.title}</h2>
-      <fieldset disabled={running}>
+      <fieldset disabled={running || !started}>
         <Widths widths={settings.widths} />
         <label className="tick">
           <input type="checkbox" checked={settings.enlarge} aria-describedby="enlarge-hint" onChange={(event) => session.change({ enlarge: event.target.checked })} />

@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { droppedFiles } from "../workspace/files.ts";
 import { useLanguage } from "./language.tsx";
+import { useStarted } from "./use-started.ts";
 
 const accept = "image/jpeg,image/png,image/webp";
 
@@ -15,9 +16,10 @@ export interface ChooseFilesProps {
 
 export function ChooseFiles({ className, multiple = true, disabled = false, onFiles, children }: ChooseFilesProps) {
   const input = useRef<HTMLInputElement>(null);
+  const started = useStarted();
   return (
     <>
-      <button type="button" className={className} disabled={disabled} onClick={() => input.current?.click()}>{children}</button>
+      <button type="button" className={className} disabled={disabled || !started} data-starting={!started || undefined} onClick={() => input.current?.click()}>{children}</button>
       <input
         ref={input}
         hidden
