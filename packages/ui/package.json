@@ -1,0 +1,29 @@
+{
+  "name": "@ddotskit/ui",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts", "./tokens.css": "./src/tokens.css" },
+  "scripts": {
+    "typecheck": "tsc",
+    "test": "vitest run",
+    "storybook": "storybook dev -p 6006",
+    "build": "storybook build --disable-telemetry"
+  },
+  "peerDependencies": { "react": "^19.3.0", "react-dom": "^19.3.0" },
+  "devDependencies": {
+    "@storybook/react-vite": "11.1.0",
+    "@testing-library/react": "16.3.3",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.4.0",
+    "@types/node": "24.10.1",
+    "jsdom": "31.3.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "storybook": "11.1.0",
+    "typescript": "6.0.3",
+    "vite": "8.4.6",
+    "vitest": "5.1.2"
+  }
+}

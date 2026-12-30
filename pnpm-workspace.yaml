@@ -1,0 +1,10 @@
+packages:
+  - packages/*
+  - trials
+  - design
+# Skip releases younger than three days, so a hijacked package has time to be caught.
+minimumReleaseAge: 4320
+minimumReleaseAgeStrict: true
+allowBuilds:
+  esbuild: false
+  sharp: false
