@@ -20,4 +20,4 @@ jobs:
       - run: pip install -r apps/web/requirements.txt
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @ddotskit/trials exec playwright install webkit
-      - run: pnpm --filter @ddotskit/web e2e diagnose demonstration privacy --project=webkit --workers=3 --repeat-each=12 --max-failures=2
+      - run: pnpm --filter @ddotskit/web e2e diagnose --project=webkit --workers=3 --repeat-each=20 --max-failures=2

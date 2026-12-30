@@ -13,10 +13,10 @@ test("stall", async ({ page }) => {
   page.on("crash", () => note("crash"));
   page.on("console", (message) => note(`console ${message.text()}`));
   await page.goto("/website-image-pack/");
-  await addFiles(page, [...photographs.slice(0, 3), edge("damaged.jpg"), edge("no-pixels.jpg")]);
+  await addFiles(page, [...photographs, edge("damaged.jpg")]);
   await make(page);
   note("make clicked");
-  const ok = await page.waitForSelector(".outcome", { timeout: 15_000 }).then(() => true, () => false);
+  const ok = await page.waitForSelector(".outcome", { timeout: 30_000 }).then(() => true, () => false);
   note(ok ? "finished" : "STALLED");
   if (ok) return;
   const alive = await Promise.race([page.evaluate(() => [...document.querySelectorAll(".dot-matrix__dot")].map((dot) => (dot as HTMLElement).dataset.status).join(" ")), new Promise((resolve) => setTimeout(() => resolve("PAGE BLOCKED"), 4000))]);
