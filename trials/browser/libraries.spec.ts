@@ -70,7 +70,8 @@ test("the WebAssembly encoder writes real WebP inside the isolated worker", asyn
   info.annotations.push({ type: "canvas WebP", description: `${browserName}: ${result.nativeType}` });
   expect(result.signature).toMatch(/^RIFF.{4}WEBP$/s);
   expect([result.width, result.height]).toEqual([480, 320]);
-  if (browserName === "webkit") expect(result.nativeType).toBe("image/png");
+  // Only WebKit on macOS shares Apple's image encoders with Safari. WebKit on Linux can write WebP.
+  if (browserName === "webkit" && process.platform === "darwin") expect(result.nativeType).toBe("image/png");
 });
 
 test("Excel text survives a round trip in the worker", async ({ page }) => {
