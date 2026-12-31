@@ -6,7 +6,14 @@ import type { ImageType } from "./probe.ts";
  */
 export function withoutNotes(bytes: Uint8Array<ArrayBuffer>, type: ImageType): Blob {
   const kept = type === "image/jpeg" ? jpegParts(bytes) : type === "image/png" ? pngParts(bytes) : [bytes];
-  return new Blob(kept, { type });
+  // One piece, because Firefox recognises a picture by the first piece alone, and two bytes are too few.
+  const joined = new Uint8Array(kept.reduce((sum, { length }) => sum + length, 0));
+  let at = 0;
+  for (const part of kept) {
+    joined.set(part, at);
+    at += part.length;
+  }
+  return new Blob([joined], { type });
 }
 
 function jpegParts(bytes: Uint8Array<ArrayBuffer>): Uint8Array<ArrayBuffer>[] {
