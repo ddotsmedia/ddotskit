@@ -3,6 +3,8 @@ import { dirname } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import { addFiles, chooseFiles, edge, exportPack, make, outcome, photographs, python } from "./pack.ts";
 
+/** Notes that WebKit and Firefox write as warnings while pdf.js draws. Neither is about the file. */
+const isRoutine = (text: string) => text.startsWith("This document is not cross-origin isolated") || text.includes("The execution of microtasks on this page was reordered");
 const secret = /photo-0|damaged|no-pixels|sesame|salaries|Haddad/;
 
 /** Records everything a page sends, writes to the console or stores. */
@@ -14,7 +16,7 @@ function watch(page: Page) {
   page.on("console", (message) => {
     messages.push(message.text());
     // WebKit also writes routine notes, such as "Successfully preconnected".
-    if (["warning", "error"].includes(message.type())) faults.push(message.text());
+    if (["warning", "error"].includes(message.type()) && !isRoutine(message.text())) faults.push(message.text());
   });
   page.on("pageerror", (error) => faults.push(error.message));
   return {

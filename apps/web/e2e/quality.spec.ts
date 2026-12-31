@@ -15,17 +15,20 @@ const expectNoSideways = async (page: Page) => expect(await page.evaluate(() => 
 
 test.describe.configure({ mode: "parallel" });
 
+const partSize = 8;
 for (const [colorScheme, prefix] of [["light", ""], ["dark", "/ar"], ["dark", ""], ["light", "/ar"]] as const) {
-  test(`every page is accessible and fits a phone, ${colorScheme}${prefix}`, async ({ page }) => {
-    await page.emulateMedia({ colorScheme });
-    await page.setViewportSize({ width: 360, height: 740 });
-    for (const address of pages.map((path) => `${prefix}${path}`)) {
-      await page.goto(address);
-      await expect(page.locator("html")).toHaveAttribute("dir", address.startsWith("/ar/") ? "rtl" : "ltr");
-      await expectAccessible(page);
-      await expectNoSideways(page);
-    }
-  });
+  for (let from = 0; from < pages.length; from += partSize) {
+    test(`pages ${from + 1} to ${Math.min(from + partSize, pages.length)} are accessible and fit a phone, ${colorScheme}${prefix}`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme });
+      await page.setViewportSize({ width: 360, height: 740 });
+      for (const address of pages.slice(from, from + partSize).map((path) => `${prefix}${path}`)) {
+        await page.goto(address);
+        await expect(page.locator("html")).toHaveAttribute("dir", address.startsWith("/ar/") ? "rtl" : "ltr");
+        await expectAccessible(page);
+        await expectNoSideways(page);
+      }
+    });
+  }
 }
 
 for (const slug of tools) {
