@@ -110,7 +110,7 @@ describe("Session", () => {
     const session = await start("a-2000.jpg", "b-2000.jpg", "c-2000.jpg", "d-2000.jpg");
     FakeWorker.hold = true;
     const run = session.run();
-    await vi.waitFor(() => expect(session.getSnapshot().results.size).toBe(3));
+    await vi.waitFor(() => expect(FakeWorker.made).toHaveLength(3));
     session.cancel();
     await run;
     expect(session.getSnapshot().job?.status).toBe("cancelled");
@@ -180,7 +180,7 @@ describe("Session", () => {
     session.select([outputs[0]!.id], false);
     const started = performance.now();
     await session.run();
-    expect(performance.now() - started).toBeLessThan(5000);
+    expect(performance.now() - started).toBeLessThan(1000);
     expect(session.getSnapshot().job?.status).toBe("completed");
     expect(FakeWorker.made).toHaveLength(1999);
   });
