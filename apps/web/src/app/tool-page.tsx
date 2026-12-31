@@ -1,7 +1,7 @@
 import { tools, workflowBySlug } from "@ddotskit/tools/catalog";
 import { Guide } from "../components/guide.tsx";
 import { packSlug, type Slug } from "../components/tool-cards.ts";
-import { Workspace } from "../workspace/workspace.tsx";
+import { ToolWorkspace } from "../workspace/tool-workspace.tsx";
 import { toolCards } from "./tool-cards.ts";
 
 export const toolParams = () => tools.all.map(({ slug }) => ({ slug }));
@@ -14,7 +14,7 @@ export function ToolPage({ slug }: { slug: Slug }) {
   const also = toolCards.filter((card) => card.slug !== slug && card.slug !== packSlug && next.has(card.slug)).sort((a, b) => Number(b.studio === studio) - Number(a.studio === studio)).slice(0, 3);
   return (
     <>
-      <Workspace key={slug} slug={slug} />
+      <ToolWorkspace key={slug} studio={studio} slug={slug} />
       <Guide slug={slug} limits={limits} also={also} />
     </>
   );

@@ -3,11 +3,13 @@ import { outputStatus, type Session, type Snapshot } from "@ddotskit/tools/runti
 import { useEffect, useRef, useState } from "react";
 import { ChooseFiles } from "../components/choose-files.tsx";
 import { useLanguage } from "../components/language.tsx";
-import { ContinueWith } from "./continue-with.tsx";
+import dynamic from "next/dynamic";
 import { download, lastPart } from "./files.ts";
 import { Problems } from "./problems.tsx";
 import type { Take } from "./take.tsx";
 import type { ToolUi } from "./ui.ts";
+
+const ContinueWith = dynamic(() => import("./continue-with.tsx").then((part) => part.ContinueWith), { ssr: false });
 
 const shownAtFirst = 5;
 

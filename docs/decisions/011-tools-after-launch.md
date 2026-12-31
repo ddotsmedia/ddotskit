@@ -23,3 +23,4 @@ The owner asked for more tools. Each one has to meet the same definition of done
 
 - A recipe for choosing columns contains the names of those columns. The tool says so.
 - A PDF loses its PDF/A label when it is locked, because that standard does not allow passwords.
+- Each studio's plans are one download (`workspace/families`). The list of all tools is fetched only when files move on to another tool, so a page grows with its own studio and not with the whole catalogue.

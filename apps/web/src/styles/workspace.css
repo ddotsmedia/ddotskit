@@ -431,6 +431,7 @@ textarea { width: 100%; padding: 12px 14px; color: var(--ink); background: var(-
 .exchange textarea { margin-block-start: 8px; }
 .exchange .error:empty { display: none; }
 .qr { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 20px; align-items: start; }
+.qr fieldset { display: grid; gap: 18px; }
 .qr-code { display: grid; place-items: center; min-height: 300px; padding: 20px; border-radius: 14px; background: var(--canvas); text-align: center; }
 .qr-code img { width: min(100%, 320px); height: auto; image-rendering: pixelated; }
 .qr-result .stack, .qr-result [role="status"] { display: grid; gap: 8px; }
