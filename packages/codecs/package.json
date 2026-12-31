@@ -10,7 +10,12 @@
     "./csv": "./src/csv.ts",
     "./table": "./src/table.ts",
     "./workbook": "./src/workbook.ts",
-    "./pdf": "./src/pdf.ts"
+    "./pdf": "./src/pdf.ts",
+    "./json": "./src/json.ts",
+    "./json-schema": "./src/json-schema.ts",
+    "./colour": "./src/colour.ts",
+    "./palette": "./src/palette.ts",
+    "./ico": "./src/ico.ts"
   },
   "scripts": {
     "typecheck": "tsc",
@@ -18,6 +23,7 @@
   },
   "dependencies": {
     "@cantoo/pdf-lib": "2.11.1",
+    "@cfworker/json-schema": "4.2.0",
     "@jsquash/webp": "1.5.0",
     "fflate": "0.8.4",
     "read-excel-file": "9.3.32",

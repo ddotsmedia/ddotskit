@@ -30,6 +30,6 @@ describe("messages", () => {
   });
 
   it("writes sizes in decimal units", () => {
-    expect([999, 31_400, 4_120_000].map((bytes) => formatBytes("en", bytes))).toEqual(["999 byte", "31 kB", "4.1 MB"]);
+    expect([999, 31_400, 4_120_000].map((bytes) => formatBytes("en", bytes))).toEqual(["999 bytes", "31 kB", "4.1 MB"]);
   });
 });

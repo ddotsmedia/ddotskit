@@ -1,6 +1,7 @@
 "use client";
+import { parseColour } from "@ddotskit/tools/design";
 import type { imageTypes } from "@ddotskit/tools/image";
-import { useId, useState, type ReactNode } from "react";
+import { useId, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useLanguage } from "../../components/language.tsx";
 import { formatNames } from "../format-names.ts";
 
@@ -124,3 +125,59 @@ export function QualityField({ value, hint, onChange }: { value: number; hint?: 
     </div>
   );
 }
+
+export function Choice<Value extends string>({ label, value, options, onChange }: { label: string; value: Value; options: readonly { value: Value; label: string }[]; onChange: (value: Value) => void }) {
+  const id = useId();
+  return (
+    <div className="field">
+      <label htmlFor={id}><h3>{label}</h3></label>
+      <select id={id} value={value} onChange={(event) => onChange(event.target.value as Value)}>
+        {options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+      </select>
+    </div>
+  );
+}
+
+/** Accepts any way of writing a colour, and a colour from the screen where the browser offers it. */
+export function ColourField({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
+  const { t, say } = useLanguage();
+  const id = useId();
+  const [draft, setDraft] = useState<string>();
+  const refused = draft !== undefined && parseColour(draft) === undefined;
+  const canPick = useSyncExternalStore(never, () => "EyeDropper" in window, () => false);
+  const pick = async () => {
+    const Dropper = (window as unknown as { EyeDropper: new () => { open: () => Promise<{ sRGBHex: string }> } }).EyeDropper;
+    // The person can also change their mind, which counts as a failure.
+    const picked = await new Dropper().open().catch(() => undefined);
+    const colour = picked && parseColour(picked.sRGBHex);
+    if (colour) onChange(colour);
+  };
+  return (
+    <div className="field">
+      <label htmlFor={id}><h3>{label}</h3></label>
+      <div className="colour-field">
+        <input type="color" aria-label={say(t.contrast.chooser, { name: label })} value={value} onChange={(event) => onChange(event.target.value)} />
+        <input
+          id={id}
+          type="text"
+          dir="ltr"
+          spellCheck={false}
+          autoCapitalize="off"
+          autoComplete="off"
+          value={draft ?? value}
+          aria-invalid={refused}
+          aria-describedby={refused ? `${id}-note` : undefined}
+          onBlur={() => !refused && setDraft(undefined)}
+          onChange={(event) => {
+            setDraft(event.target.value);
+            const colour = parseColour(event.target.value);
+            if (colour) onChange(colour);
+          }}
+        />
+        {canPick && <button type="button" className="dropper" aria-label={t.contrast.pick} title={t.contrast.pick} onClick={() => void pick()}><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 20l1-4 9-9 3 3-9 9zM13 6l2-2a2.1 2.1 0 0 1 3 0l2 2a2.1 2.1 0 0 1 0 3l-2 2" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" /></svg></button>}
+      </div>
+      {refused && <p id={`${id}-note`} className="error" role="alert">{t.contrast.colourError}</p>}
+    </div>
+  );
+}
+const never = () => () => undefined;

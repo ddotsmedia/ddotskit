@@ -1,0 +1,19 @@
+{
+  "site": {
+    "name": "Three Dots Lighting",
+    "language": "en",
+    "currency": "AED"
+  },
+  "delivery": {
+    "free": 200,
+    "days": 3,
+    "cities": [
+      "Dubai",
+      "Sharjah"
+    ]
+  },
+  "banner": "Summer sale",
+  "limits": {
+    "items": "20"
+  }
+}

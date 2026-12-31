@@ -135,6 +135,17 @@ export class Session<Settings> {
     this.#publish();
   }
 
+  /** Puts another file in the place of one, for example after its text was corrected. */
+  replace(sourceId: string, file: File): Promise<void> {
+    const old = this.#sources.find(({ id }) => id === sourceId);
+    if (!old || this.#isRunning()) return this.#checking;
+    const fresh: Source = { id: `s${this.#nextId++}`, file, path: old.path, type: typeFor(file.name, file.type), state: "checking", ...(old.facts && { facts: old.facts }) };
+    this.#sources = this.#sources.map((source) => (source === old ? fresh : source));
+    if (this.#edits.schema === sourceId) this.#edits = { ...this.#edits, schema: fresh.id };
+    this.#job = undefined;
+    return this.#checkAgain([fresh]);
+  }
+
   /** Selects or deselects outputs, for example entries of an archive. */
   select(outputIds: readonly string[], selected: boolean): void {
     if (this.#isRunning()) return;

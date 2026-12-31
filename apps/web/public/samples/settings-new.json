@@ -1,0 +1,22 @@
+{
+  "site": {
+    "language": "ar",
+    "name": "Three Dots Lighting",
+    "currency": "AED"
+  },
+  "delivery": {
+    "free": 250,
+    "days": 3,
+    "cities": [
+      "Dubai",
+      "Sharjah",
+      "Ajman"
+    ]
+  },
+  "limits": {
+    "items": 20
+  },
+  "support": {
+    "hours": "09:00 to 18:00"
+  }
+}

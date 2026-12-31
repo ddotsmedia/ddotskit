@@ -1,4 +1,5 @@
 import type { Limits } from "@ddotskit/registry";
+import type { DiffFacts, ValidationFacts } from "../data/task.ts";
 import type { ComparisonFacts } from "../tables/task.ts";
 import type { Facts, InspectOptions, Inspection, Task } from "./workflow.ts";
 
@@ -23,6 +24,8 @@ export interface Result {
   /** Set when a file is correct but misses what the person asked for. */
   note?: "over-limit";
   comparison?: ComparisonFacts;
+  validation?: ValidationFacts;
+  difference?: DiffFacts;
 }
 
 export type WorkerFailure = "decode" | "process" | "verification" | "export" | "long-text" | "too-many-cells";

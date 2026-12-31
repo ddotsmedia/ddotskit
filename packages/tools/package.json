@@ -14,7 +14,10 @@
     "./pdf": "./src/pdf/index.ts",
     "./pdf-worker": "./src/pdf/worker.ts",
     "./tables": "./src/tables/index.ts",
-    "./tables-worker": "./src/tables/worker.ts"
+    "./tables-worker": "./src/tables/worker.ts",
+    "./data": "./src/data/index.ts",
+    "./data-worker": "./src/data/worker.ts",
+    "./design": "./src/design/index.ts"
   },
   "scripts": {
     "typecheck": "tsc",

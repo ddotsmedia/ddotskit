@@ -8,7 +8,8 @@ export function Guide({ slug, limits, also }: { slug: Slug; limits: Workflow["li
   const { t, say, bytes, number } = useLanguage();
   const { steps, notes } = t.tools[slug];
   const { maxFiles, maxBytesPerFile, maxTotalBytes, maxPixelsPerFile, maxEntries, maxExpandedBytes, maxPagesPerFile, maxCells } = limits;
-  const lines = [
+  // A tool that takes no files has nothing to limit.
+  const lines = maxFiles === 0 ? [] : [
     say(t.guide.fileLimit, { count: maxFiles }),
     say(t.guide.sizeLimit, { size: bytes(maxBytesPerFile) }),
     maxTotalBytes && say(t.guide.totalLimit, { size: bytes(maxTotalBytes) }),
@@ -28,10 +29,12 @@ export function Guide({ slug, limits, also }: { slug: Slug; limits: Workflow["li
         <h2>{t.guide.notes}</h2>
         <ul>{notes.map((note) => <li key={note}>{note}</li>)}</ul>
       </section>
-      <section>
-        <h2>{t.guide.limits}</h2>
-        <ul>{lines.map((line) => <li key={line as string}>{line}</li>)}</ul>
-      </section>
+      {lines.length > 0 && (
+        <section>
+          <h2>{t.guide.limits}</h2>
+          <ul>{lines.map((line) => <li key={line as string}>{line}</li>)}</ul>
+        </section>
+      )}
       {also.length > 0 && (
         <section className="also">
           <h2>{t.guide.also}</h2>

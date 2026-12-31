@@ -1,4 +1,6 @@
-import { crop, encode, encodeWithin, fillBackground, resize } from "@ddotskit/codecs/image";
+import { writeIco, readIco } from "@ddotskit/codecs/ico";
+import { crop, encode, encodeWithin, fillBackground, placeIn, resize } from "@ddotskit/codecs/image";
+import { findPalette } from "@ddotskit/codecs/palette";
 import { probeImage, type ImageInfo } from "@ddotskit/codecs/probe";
 import { ArchiveError, extractEntry, readArchive, verifyZip, writeZip } from "@ddotskit/codecs/zip";
 import type { EncoderMessage, InspectFailure, Result, WorkerRequest } from "./protocol.ts";
@@ -16,11 +18,22 @@ function loadWebpEncoder(): Promise<WebAssembly.Module> {
   });
 }
 
-async function inspect({ input: { file }, inspection, limits }: Extract<WorkerRequest, { type: "inspect" }>): Promise<Facts | InspectFailure> {
+async function inspect({ input: { file }, inspection, limits, options }: Extract<WorkerRequest, { type: "inspect" }>): Promise<Facts | InspectFailure> {
   switch (inspection) {
     case "image": {
       const image = await probe(file);
       return image ? { image } : "damaged";
+    }
+    case "palette": {
+      const image = await probe(file);
+      if (!image) return "damaged";
+      if (limits.maxPixelsPerFile !== undefined && image.width * image.height > limits.maxPixelsPerFile) return { image };
+      const bitmap = await createImageBitmap(file).catch(() => undefined);
+      if (!bitmap) return "damaged";
+      const scale = Math.min(1, 400 / Math.max(bitmap.width, bitmap.height));
+      const small = resize(bitmap, Math.max(1, Math.round(bitmap.width * scale)), Math.max(1, Math.round(bitmap.height * scale)));
+      bitmap.close();
+      return { image, palette: findPalette(small.getContext("2d")!.getImageData(0, 0, small.width, small.height).data, options?.palette?.count ?? 6) };
     }
     case "content": {
       const digest = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
@@ -75,17 +88,39 @@ async function makeImage(bitmap: ImageBitmap, { area, width, height, format, qua
   return result;
 }
 
+async function makeIcon(bitmap: ImageBitmap, { sizes, padding, fill, format }: Extract<Task, { kind: "icon" }>): Promise<Result> {
+  const pictures = [];
+  for (const size of sizes) {
+    const canvas = placeIn(bitmap, size, Math.round((size * padding) / 100));
+    if (fill !== null) fillBackground(canvas, fill);
+    const png = await encode(canvas, { type: "image/png", quality: 100, loadWebpEncoder });
+    await verify(png, "image/png", size, size);
+    pictures.push({ size, png });
+  }
+  const [only] = pictures;
+  if (format === "image/png") return { content: only!.png, width: only!.size, height: only!.size };
+  const content = await writeIco(pictures);
+  const reopened = await readIco(content);
+  if (reopened.length !== sizes.length) throw new Refusal("verification");
+  for (const { size, png } of reopened) await verify(png, "image/png", size, size);
+  return { content };
+}
+
 async function make({ inputs, tasks }: Extract<WorkerRequest, { type: "make" }>): Promise<void> {
   const { file } = inputs[0]!;
   // Decoded once, however many outputs need it.
   let bitmap: ImageBitmap | undefined;
   try {
     for (const { id, task } of tasks) {
-      if (task.kind === "image") {
+      if (task.kind === "text") {
+        send({ type: "output", id, result: { content: new Blob([task.text], { type: task.type }) } });
+        continue;
+      }
+      if (task.kind === "image" || task.kind === "icon") {
         bitmap ??= await createImageBitmap(file).catch(() => {
           throw new Refusal("decode");
         });
-        send({ type: "output", id, result: await makeImage(bitmap, task) });
+        send({ type: "output", id, result: await (task.kind === "icon" ? makeIcon(bitmap, task) : makeImage(bitmap, task)) });
         continue;
       }
       if (task.kind !== "entry") throw new Refusal("process");

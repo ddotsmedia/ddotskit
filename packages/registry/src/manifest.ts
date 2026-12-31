@@ -16,13 +16,14 @@ export const manifestSchema = z.strictObject({
   version: z.number().int().positive(),
   slug: z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/),
   studio: z.enum(studios),
-  acceptedTypes: z.array(mime).min(1),
-  outputTypes: z.array(mime).min(1),
+  /** Both are empty for a tool that works without files. */
+  acceptedTypes: z.array(mime),
+  outputTypes: z.array(mime),
   /** Remote processing needs its own approval, so only local modes exist. */
   mode: z.enum(["on-device", "on-device-after-download"]),
   limits: z.strictObject({
-    maxFiles: limit,
-    maxBytesPerFile: limit,
+    maxFiles: limit.or(z.literal(0)),
+    maxBytesPerFile: limit.or(z.literal(0)),
     maxTotalBytes: limit.optional(),
     maxPixelsPerFile: limit.optional(),
     maxPagesPerFile: limit.optional(),
@@ -31,7 +32,7 @@ export const manifestSchema = z.strictObject({
     maxExpandedBytes: limit.optional(),
   }),
   capabilities: z.array(z.enum(["batch", "preview", "undo", "offline"])),
-});
+}).refine(({ acceptedTypes, outputTypes, limits }) => (limits.maxFiles > 0 ? acceptedTypes.length > 0 && outputTypes.length > 0 : acceptedTypes.length === 0 && outputTypes.length === 0), "A tool that takes files must name their types, and one that takes none must not");
 
 export type ManifestData = z.infer<typeof manifestSchema>;
 export type Limits = ManifestData["limits"];

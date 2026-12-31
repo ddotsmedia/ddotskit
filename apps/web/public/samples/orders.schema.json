@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Orders of a day",
+  "type": "object",
+  "required": [
+    "shop",
+    "currency",
+    "orders"
+  ],
+  "properties": {
+    "shop": {
+      "type": "string"
+    },
+    "currency": {
+      "enum": [
+        "AED",
+        "SAR",
+        "USD"
+      ]
+    },
+    "orders": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/order"
+      }
+    }
+  },
+  "$defs": {
+    "order": {
+      "type": "object",
+      "required": [
+        "id",
+        "customer",
+        "items",
+        "paid"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[0-9]{5}$"
+        },
+        "customer": {
+          "type": "object",
+          "required": [
+            "name",
+            "city"
+          ],
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "city": {
+              "type": "string"
+            }
+          }
+        },
+        "items": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "pieces",
+              "price"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "pieces": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "price": {
+                "type": "number",
+                "minimum": 0
+              }
+            }
+          }
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "paid": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

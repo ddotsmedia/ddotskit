@@ -27,6 +27,14 @@ const drawings: Record<Slug, ReactNode> = {
   "excel-to-csv": [grid(4, 14), line("M36 32h8"), dot(55, 16, 4), dot(55, 32, 4), dot(55, 48, 4)],
   "remove-duplicate-rows": [line("M8 14h48"), line("M8 26h48"), <path key="gone" d="M8 38h48" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeDasharray="1 8" />, line("M8 50h48")],
   "compare-tables": [sheet(6, 10, 20, 44), sheet(38, 10, 20, 44), dot(16, 22, 4), dot(48, 22, 4), dot(16, 42, 4), ring(48, 42, 4)],
+  "format-json": [line("M22 8q-10 0-10 10v6q0 8-6 8 6 0 6 8v6q0 10 10 10"), line("M42 8q10 0 10 10v6q0 8 6 8-6 0-6 8v6q0 10-10 10"), dot(32, 22, 4), dot(32, 42, 4)],
+  "validate-json": [line("M20 8q-10 0-10 10v6q0 8-6 8 6 0 6 8v6q0 10 10 10"), line("M28 34l9 9 19-24")],
+  "compare-json": [line("M16 10q-8 0-8 8v6q0 8-5 8 5 0 5 8v6q0 8 8 8"), line("M48 10q8 0 8 8v6q0 8 5 8-5 0-5 8v6q0 8-8 8"), dot(26, 24, 4), ring(38, 24, 4), dot(26, 42, 4), dot(38, 42, 4)],
+  "json-to-csv": [line("M16 10q-8 0-8 8v6q0 8-5 8 5 0 5 8v6q0 8 8 8"), line("M22 32h8"), grid(37, 14)],
+  "image-palette": [sheet(6, 8, 52, 26), dot(14, 50, 7), dot(32, 50, 7), ring(50, 50, 6)],
+  "contrast-checker": [ring(32, 32, 24), <path key="half" d="M32 8a24 24 0 0 1 0 48z" />, dot(20, 32, 4)],
+  "favicon-generator": [line("M6 54V18q0-6 6-6h40q6 0 6 6v36z"), line("M6 26h52"), dot(32, 40, 7), dot(14, 19, 2)],
+  "social-media-images": [sheet(6, 8, 20, 30), sheet(32, 8, 26, 14, true), sheet(32, 28, 26, 26), sheet(6, 44, 20, 10, true)],
 };
 
 export const ToolGlyph = ({ slug }: { slug: Slug }) => (
