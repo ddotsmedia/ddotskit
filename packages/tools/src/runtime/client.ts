@@ -1,5 +1,5 @@
 import type { InspectFailure, Result, WorkerFailure, WorkerMessage, WorkerRequest } from "./protocol.ts";
-import type { Facts } from "./workflow.ts";
+import type { Facts, WorkerKind } from "./workflow.ts";
 
 export class WorkerError extends Error {
   readonly code: WorkerFailure;
@@ -13,7 +13,7 @@ export class WorkerError extends Error {
 export type WorkerLike = Pick<Worker, "postMessage" | "terminate" | "onmessage" | "onerror">;
 
 export interface ClientOptions {
-  createWorker: () => WorkerLike;
+  createWorker: (kind: WorkerKind) => WorkerLike;
   loadWebpEncoder: () => Promise<ArrayBuffer>;
   /** A worker stopped by the system for using too much memory may never report it. */
   timeoutMs?: number;
@@ -22,11 +22,13 @@ export interface ClientOptions {
 /** Runs one request at a time in one worker, and replaces the worker after a crash. */
 export class WorkerClient {
   readonly #options: ClientOptions;
+  readonly #kind: WorkerKind;
   #worker: WorkerLike | undefined;
   #abort: (() => void) | undefined;
 
-  constructor(options: ClientOptions) {
+  constructor(options: ClientOptions, kind: WorkerKind = "files") {
     this.#options = options;
+    this.#kind = kind;
   }
 
   inspect(request: Omit<Extract<WorkerRequest, { type: "inspect" }>, "type">): Promise<Facts | InspectFailure> {
@@ -50,7 +52,7 @@ export class WorkerClient {
 
   #call(request: WorkerRequest, onOutput?: (id: string, result: Result | WorkerFailure) => void): Promise<unknown> {
     if (this.#abort) throw new Error("The worker is busy");
-    const worker = (this.#worker ??= this.#options.createWorker());
+    const worker = (this.#worker ??= this.#options.createWorker(this.#kind));
     return new Promise((resolve, reject) => {
       let timer: ReturnType<typeof setTimeout>;
       const finish = (settle: () => void) => {

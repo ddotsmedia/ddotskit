@@ -146,7 +146,7 @@ export function ExtractView({ session, state, running }: PanelProps<ExtractZipSe
   const size = outputs.reduce((sum, { bytes = 0 }) => sum + bytes, 0);
   return (
     <section className="listing panel">
-      <FileBar archives session={session as never} state={state} running={running}>
+      <FileBar session={session as never} state={state} running={running}>
         {ids.length > 0 ? say(t.extract.selected, { done: outputs.length, total: ids.length, size: bytes(size) }) : t.extract.empty}
       </FileBar>
       {state.tooLarge && <p className="warning" role="alert">{say(t.extract.tooLarge, { size: bytes(session.workflow.limits.maxExpandedBytes!) })}</p>}

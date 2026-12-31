@@ -26,6 +26,7 @@ export const manifestSchema = z.strictObject({
     maxTotalBytes: limit.optional(),
     maxPixelsPerFile: limit.optional(),
     maxPagesPerFile: limit.optional(),
+    maxCells: limit.optional(),
     maxEntries: limit.optional(),
     maxExpandedBytes: limit.optional(),
   }),

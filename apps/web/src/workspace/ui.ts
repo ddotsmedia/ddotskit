@@ -1,5 +1,7 @@
 import type { PlannedOutput, Session, Snapshot, Source } from "@ddotskit/tools/runtime";
 import type { ComponentType } from "react";
+import type { Messages } from "../i18n/en.ts";
+import type { Opens } from "./opens.ts";
 
 /** What the person is looking at. Shared by the picture and the settings, which can describe it in pixels. */
 export interface Shown {
@@ -15,12 +17,20 @@ export interface PanelProps<Settings> {
   shown: Shown;
 }
 
+export interface OutcomeProps {
+  state: Snapshot<unknown>;
+}
+
 interface UiParts<Settings> {
   /** Decides which words the workspace uses. */
-  kind: "images" | "files";
+  kind: "images" | "files" | "documents";
   View: ComponentType<PanelProps<Settings>>;
   Settings?: ComponentType<PanelProps<Settings>>;
-  opens: "photographs" | "files" | "archives";
+  /** Shown above the receipt, for tools whose answer is more than a file. */
+  Outcome?: ComponentType<OutcomeProps>;
+  /** Texts that are written into the finished file. */
+  words?: (t: Messages) => Readonly<Record<string, string>>;
+  opens: Opens;
   samples: readonly string[];
   archiveName: string;
   /** Several outputs per file, or a ZIP is the point, so one file is never offered on its own. */

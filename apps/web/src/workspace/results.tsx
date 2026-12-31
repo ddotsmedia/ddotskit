@@ -23,6 +23,7 @@ export interface ResultsProps {
 export function Results({ ui, accept, session, state, take, onEdit }: ResultsProps) {
   const { t, say, bytes } = useLanguage();
   const words = t.work[ui.kind];
+  const { Outcome } = ui;
   const [showAll, setShowAll] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   // Screen readers continue from the outcome, not from the button that has gone.
@@ -59,6 +60,8 @@ export function Results({ ui, accept, session, state, take, onEdit }: ResultsPro
         </div>
       </div>
       <div className="report">
+        <div className="found">
+        {Outcome && <Outcome state={state} />}
         {ready.length > 0 && (
           <section className="receipt panel">
             <h2>{t.results.receipt}</h2>
@@ -91,11 +94,12 @@ export function Results({ ui, accept, session, state, take, onEdit }: ResultsPro
             {!showAll && ready.length > shownAtFirst && <button type="button" onClick={() => setShowAll(true)}>{say(t.results.showAll, { count: ready.length })}</button>}
           </section>
         )}
+        </div>
         <div className="aside">
           <ContinueWith workflow={session.workflow} state={state} />
-          <Problems session={session} state={state} accept={accept} archives={ui.opens === "archives"} />
+          <Problems session={session} state={state} accept={accept} opens={ui.opens} />
           {missing > 0 && (
-            <button type="button" onClick={() => void session.run()}>
+            <button type="button" onClick={() => void session.run(ui.words?.(t))}>
               {say(cancelled ? words.rest : words.retry, { count: missing })}
             </button>
           )}

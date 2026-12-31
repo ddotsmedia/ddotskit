@@ -1,20 +1,12 @@
 import { crop, encode, encodeWithin, fillBackground, resize } from "@ddotskit/codecs/image";
 import { probeImage, type ImageInfo } from "@ddotskit/codecs/probe";
 import { ArchiveError, extractEntry, readArchive, verifyZip, writeZip } from "@ddotskit/codecs/zip";
-import type { EncoderMessage, InspectFailure, Result, WorkerFailure, WorkerMessage, WorkerRequest } from "./protocol.ts";
+import type { EncoderMessage, InspectFailure, Result, WorkerRequest } from "./protocol.ts";
+import { Refusal, send, serve } from "./serve.ts";
 import type { Facts, Task } from "./workflow.ts";
 
 type ImageTask = Extract<Task, { kind: "image" }>;
 
-class Refusal extends Error {
-  readonly code: WorkerFailure;
-  constructor(code: WorkerFailure) {
-    super(code);
-    this.code = code;
-  }
-}
-
-const send = (message: WorkerMessage) => self.postMessage(message);
 let giveEncoder: ((message: EncoderMessage) => void) | undefined;
 
 function loadWebpEncoder(): Promise<WebAssembly.Module> {
@@ -24,7 +16,7 @@ function loadWebpEncoder(): Promise<WebAssembly.Module> {
   });
 }
 
-async function inspect({ file, inspection, maxEntries }: Extract<WorkerRequest, { type: "inspect" }>): Promise<Facts | InspectFailure> {
+async function inspect({ input: { file }, inspection, limits }: Extract<WorkerRequest, { type: "inspect" }>): Promise<Facts | InspectFailure> {
   switch (inspection) {
     case "image": {
       const image = await probe(file);
@@ -36,11 +28,13 @@ async function inspect({ file, inspection, maxEntries }: Extract<WorkerRequest, 
     }
     case "archive":
       try {
-        return { entries: await readArchive(file, maxEntries) };
+        return { entries: await readArchive(file, limits.maxEntries ?? 0) };
       } catch (error) {
         if (error instanceof ArchiveError) return error.code;
         throw error;
       }
+    default:
+      throw new Refusal("process");
   }
 }
 
@@ -81,7 +75,8 @@ async function makeImage(bitmap: ImageBitmap, { area, width, height, format, qua
   return result;
 }
 
-async function make({ file, tasks }: Extract<WorkerRequest, { type: "make" }>): Promise<void> {
+async function make({ inputs, tasks }: Extract<WorkerRequest, { type: "make" }>): Promise<void> {
+  const { file } = inputs[0]!;
   // Decoded once, however many outputs need it.
   let bitmap: ImageBitmap | undefined;
   try {
@@ -93,6 +88,7 @@ async function make({ file, tasks }: Extract<WorkerRequest, { type: "make" }>): 
         send({ type: "output", id, result: await makeImage(bitmap, task) });
         continue;
       }
+      if (task.kind !== "entry") throw new Refusal("process");
       // One damaged entry says nothing about the others in the archive.
       try {
         send({ type: "output", id, result: { content: await extractEntry(file, task.entry) } });
@@ -111,27 +107,4 @@ async function zip({ entries, modified, compress }: Extract<WorkerRequest, { typ
   return archive;
 }
 
-async function handle(request: WorkerRequest) {
-  switch (request.type) {
-    case "inspect":
-      return inspect(request);
-    case "make":
-      await make(request);
-      return undefined;
-    case "zip":
-      return zip(request);
-  }
-}
-
-self.onmessage = async ({ data }: MessageEvent<WorkerRequest | EncoderMessage>) => {
-  if (data.type === "webp-encoder") {
-    giveEncoder?.(data);
-    return;
-  }
-  try {
-    send({ type: "done", value: await handle(data) });
-  } catch (error) {
-    // Only a code leaves the worker. Library messages can quote file contents.
-    send({ type: "failed", code: error instanceof Refusal ? error.code : data.type === "zip" ? "export" : "process" });
-  }
-};
+serve({ inspect, make, zip }, (message) => giveEncoder?.(message));

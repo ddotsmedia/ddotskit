@@ -8,7 +8,7 @@ import { constants, createBrotliCompress } from "node:zlib";
 const [folder = "out", port = "4180"] = process.argv.slice(2);
 const root = resolve(folder);
 const isFile = (path) => statSync(path, { throwIfNoEntry: false })?.isFile() ?? false;
-const types = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".wasm": "application/wasm", ".css": "text/css", ".txt": "text/plain; charset=utf-8", ".woff2": "font/woff2", ".svg": "image/svg+xml", ".jpg": "image/jpeg", ".png": "image/png", ".zip": "application/zip", ".csv": "text/csv", ".xml": "application/xml" };
+const types = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".wasm": "application/wasm", ".css": "text/css", ".txt": "text/plain; charset=utf-8", ".woff2": "font/woff2", ".svg": "image/svg+xml", ".jpg": "image/jpeg", ".png": "image/png", ".zip": "application/zip", ".csv": "text/csv", ".xml": "application/xml", ".pdf": "application/pdf", ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" };
 
 /** Next.js places inline scripts in exported pages, so each one is allowed by its fingerprint. */
 function pagePolicy(html) {
@@ -71,7 +71,7 @@ const server = createServer((request, response) => {
   }
   if (path.endsWith(".worker.js")) headers["content-security-policy"] = workerPolicy;
   if (/^\/(engine|_next\/static)\//.test(pathname)) headers["cache-control"] = "public, max-age=31536000, immutable";
-  const compress = ![".woff2", ".jpg", ".png", ".zip"].includes(extname(path)) && /\bbr\b/.test(request.headers["accept-encoding"] ?? "");
+  const compress = ![".woff2", ".jpg", ".png", ".zip", ".pdf", ".xlsx"].includes(extname(path)) && /\bbr\b/.test(request.headers["accept-encoding"] ?? "");
   if (compress) headers["content-encoding"] = "br";
   response.writeHead(status, headers);
   const file = createReadStream(path);

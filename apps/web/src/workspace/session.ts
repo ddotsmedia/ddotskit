@@ -13,6 +13,9 @@ function loadWebpEncoder(): Promise<ArrayBuffer> {
   return encoder;
 }
 
+/** Next.js replaces each name with its value, so they cannot be looked up in a loop. */
+const workers = { files: process.env.NEXT_PUBLIC_FILE_WORKER, pdf: process.env.NEXT_PUBLIC_PDF_WORKER, tables: process.env.NEXT_PUBLIC_TABLE_WORKER };
+
 function readDevice() {
   if (typeof window === "undefined") return { cores: 1, phone: true };
   const { hardwareConcurrency, deviceMemory } = navigator as Navigator & { deviceMemory?: number };
@@ -25,7 +28,7 @@ const sessions = new Map<string, { session: Session<unknown>; subscribe: (listen
 export function openSession(slug: string) {
   let open = sessions.get(slug);
   if (!open) {
-    const session = new Session(workflowBySlug(slug)!, { createWorker: () => new Worker(process.env.NEXT_PUBLIC_FILE_WORKER!), loadWebpEncoder, device: readDevice() });
+    const session = new Session(workflowBySlug(slug)!, { createWorker: (kind) => new Worker(workers[kind]!), loadWebpEncoder, device: readDevice() });
     open = { session, subscribe: (listener) => subscribe(session, listener) };
     // Pages are also drawn while the website is built, where nothing must be shared.
     if (typeof window !== "undefined") sessions.set(slug, open);

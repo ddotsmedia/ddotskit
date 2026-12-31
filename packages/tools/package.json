@@ -10,7 +10,11 @@
     "./worker": "./src/runtime/worker.ts",
     "./types": "./src/runtime/types.ts",
     "./image": "./src/image/index.ts",
-    "./files": "./src/files/index.ts"
+    "./files": "./src/files/index.ts",
+    "./pdf": "./src/pdf/index.ts",
+    "./pdf-worker": "./src/pdf/worker.ts",
+    "./tables": "./src/tables/index.ts",
+    "./tables-worker": "./src/tables/worker.ts"
   },
   "scripts": {
     "typecheck": "tsc",

@@ -4,6 +4,8 @@ import type { WorkerLike } from "./client.ts";
 import type { EncoderMessage, WorkerMessage, WorkerRequest } from "./protocol.ts";
 import { extractZipTool } from "../files/extract-zip.ts";
 import { duplicatesTool } from "../files/duplicates.ts";
+import { mergePdfTool } from "../pdf/index.ts";
+import { csvToExcelTool } from "../tables/index.ts";
 import { renameTool } from "../files/rename.ts";
 import { websitePack } from "../website/index.ts";
 import { outputStatus, Session } from "./session.ts";
@@ -28,13 +30,19 @@ class FakeWorker implements WorkerLike {
   }
   #answer(request: WorkerRequest | EncoderMessage) {
     if (request.type === "inspect") {
-      const number = Number(/\d+/.exec(request.file.name)?.[0]);
+      const number = Number(/\d+/.exec(request.input.file.name)?.[0]);
       if (!number) this.#send({ type: "done", value: "damaged" });
       else if (request.inspection === "image") this.#send({ type: "done", value: { image: { type: "image/jpeg", width: number, height: number / 2, mayBeTransparent: false } } });
-      else if (request.inspection === "content") this.#send({ type: "done", value: { fingerprint: String(number) } });
+      else if (request.inspection === "pdf") {
+        const isLocked = request.input.file.name.startsWith("locked") && request.input.password !== "right";
+        this.#send({ type: "done", value: isLocked ? "locked" : { pdf: { pages: Array(number).fill({ width: 1, height: 1 }), signed: false, form: false, secured: false } } });
+      } else if (request.inspection === "table") {
+        const { delimiter } = request.options!.read;
+        this.#send({ type: "done", value: { table: { sheets: [{ name: "S", rows: 1, width: 1, first: ["a"], preview: [["a"]] }], delimiter: delimiter === "auto" ? "," : delimiter } } });
+      } else if (request.inspection === "content") this.#send({ type: "done", value: { fingerprint: String(number) } });
       else this.#send({ type: "done", value: { entries: Array.from({ length: number }, (_, at) => entry(`file-${at}.txt`)) } });
     } else if (request.type === "make") {
-      if (request.file.name.startsWith("crash")) return void this.onerror?.call(this as never, {} as ErrorEvent);
+      if (request.inputs[0]!.file.name.startsWith("crash")) return void this.onerror?.call(this as never, {} as ErrorEvent);
       const [first, ...rest] = request.tasks;
       const send = (output: typeof first) => {
         FakeWorker.made.push(output!.id);
@@ -42,7 +50,7 @@ class FakeWorker implements WorkerLike {
       };
       send(first);
       if (FakeWorker.hold) return;
-      if (FakeWorker.failures.has(request.file.name)) return this.#send({ type: "failed", code: "process" });
+      if (FakeWorker.failures.has(request.inputs[0]!.file.name)) return this.#send({ type: "failed", code: "process" });
       rest.forEach(send);
       this.#send({ type: "done", value: undefined });
     } else if (request.type === "zip") {
@@ -188,5 +196,42 @@ describe("Session", () => {
   it("refuses files over the total and names what does not fit the batch", async () => {
     const session = await startWith({ ...renameTool, limits: { ...renameTool.limits, maxFiles: 2, maxTotalBytes: 5 } }, ["a-1.txt", "b-2.txt", "c-3.txt"]);
     expect(session.getSnapshot()).toMatchObject({ leftOut: 1, problems: [{ reason: "batch-full" }] });
+  });
+
+  it("steps back and forward through settings and edits", async () => {
+    const session = await startWith(mergePdfTool, ["a-2.pdf", "b-1.pdf"]);
+    const names = () => session.getSnapshot().plan.outputs.map(({ inputs }) => inputs);
+    const [a, b] = session.getSnapshot().sources.map(({ id }) => id) as [string, string];
+    expect(names()).toEqual([[a, b]]);
+    session.edit({ board: { seen: [a, b], pages: [{ source: b, page: 0, turn: 0 }, { source: a, page: 0, turn: 0 }] } });
+    expect(names()).toEqual([[b, a]]);
+    session.undo();
+    expect([names(), session.getSnapshot().canRedo]).toEqual([[[a, b]], true]);
+    session.redo();
+    expect([names(), session.getSnapshot().canRedo]).toEqual([[[b, a]], false]);
+    await session.run();
+    expect(session.getSnapshot().job?.status).toBe("completed");
+    expect(FakeWorker.made).toHaveLength(1);
+  });
+
+  it("asks for a password, says when it is wrong, and forgets it with the file", async () => {
+    const session = await startWith(mergePdfTool, ["locked-3.pdf"]);
+    const { id } = session.getSnapshot().sources[0]!;
+    expect(session.getSnapshot()).toMatchObject({ problems: [{ reason: "locked" }], outputs: [] });
+    await session.unlock(id, "wrong");
+    expect(session.getSnapshot().problems).toMatchObject([{ reason: "wrong-password" }]);
+    await session.unlock(id, "right");
+    expect(session.getSnapshot()).toMatchObject({ problems: [], sources: [{ state: "ready" }] });
+  });
+
+  it("reads tables again when their options change, keeping the latest", async () => {
+    const session = await startWith(csvToExcelTool, ["a-1.csv"]);
+    session.change({ delimiter: ";" });
+    session.change({ delimiter: "|" });
+    expect(session.getSnapshot().sources[0]).toMatchObject({ state: "checking", facts: { table: {} } });
+    await session.settled();
+    expect(session.getSnapshot().sources[0]).toMatchObject({ state: "ready", facts: { table: { delimiter: "|" } } });
+    session.change({ header: false });
+    expect(session.getSnapshot().sources[0]?.state).toBe("ready");
   });
 });

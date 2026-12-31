@@ -1,9 +1,9 @@
-// Bundles the file worker on its own, so it can be served with its own security policy, then runs Next.js.
+// Bundles the workers on their own, so they can be served with their own security policy, then runs Next.js.
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 
@@ -21,32 +21,46 @@ function publish(name, extension, content) {
 rmSync(generated, { recursive: true, force: true });
 mkdirSync(generated, { recursive: true });
 
-const bundle = await build({
-  entryPoints: [require.resolve("@ddotskit/tools/worker")],
-  bundle: true,
-  write: false,
-  minify: true,
-  format: "iife",
-  platform: "browser",
-  target: "es2023",
-  loader: { ".wasm": "empty" },
-  // The page hands over compiled code, so the worker never needs an address of its own.
-  define: { "import.meta.url": '"https://unused.invalid/"' },
-});
+const inputs = new Set();
+/** Each worker is one file, because its policy does not let it load a second one. */
+async function bundleWorker(name, entry) {
+  const { outputFiles, metafile } = await build({
+    entryPoints: [require.resolve(entry)],
+    bundle: true,
+    write: false,
+    minify: true,
+    metafile: true,
+    format: "iife",
+    platform: "browser",
+    target: "es2023",
+    loader: { ".wasm": "empty" },
+    // The page hands over compiled code, so the worker never needs an address of its own.
+    define: { "import.meta.url": '"https://unused.invalid/"' },
+  });
+  for (const path of Object.keys(metafile.inputs)) inputs.add(path);
+  return publish(name, "worker.js", outputFiles[0].contents);
+}
+const [files, pdf, tables, pdfView] = await Promise.all([
+  bundleWorker("files", "@ddotskit/tools/worker"),
+  bundleWorker("pdf", "@ddotskit/tools/pdf-worker"),
+  bundleWorker("tables", "@ddotskit/tools/tables-worker"),
+  bundleWorker("pdf-view", "pdfjs-dist/legacy/build/pdf.worker.min.mjs"),
+]);
+// Decoders, character maps and fonts for unusual PDF files. The page loads one only when a preview needs it.
+const pdfjs = join(root, "node_modules/pdfjs-dist");
+const pdfParts = `pdf-${JSON.parse(readFileSync(join(pdfjs, "package.json"), "utf8")).version}`;
+for (const part of ["cmaps", "standard_fonts", "wasm"]) cpSync(join(pdfjs, part), join(generated, pdfParts, part), { recursive: true, filter: (path) => !/quickjs|nowasm/.test(path) });
 const encoder = readFileSync(join(dirname(require.resolve("@jsquash/webp/encode.js")), "codec/enc/webp_enc_simd.wasm"));
 
 // Licences require their notices to travel with the code and fonts.
-const shipped = ["next", "react", "react-dom", "zod", "idb", "fflate", "@jsquash/webp", "@fontsource-variable/anek-latin", "@fontsource/ibm-plex-sans-arabic"];
-const notices = shipped.map((name) => {
-  const folder = join(root, "node_modules", name);
+const shipped = new Map(["next", "react", "react-dom", "zod", "idb", "fflate", "@jsquash/webp", "pdfjs-dist", "@fontsource-variable/anek-latin", "@fontsource/ibm-plex-sans-arabic"].map((name) => [name, join(root, "node_modules", name)]));
+for (const path of inputs) {
+  const [, folder, name] = /^(.*node_modules\/((?:@[^/]+\/)?[^/]+))\//.exec(path) ?? [];
+  if (name && !shipped.has(name)) shipped.set(name, resolve(folder));
+}
+const notices = [...shipped].map(([name, folder]) => {
   const { version, license } = JSON.parse(readFileSync(join(folder, "package.json"), "utf8"));
-  const file = ["LICENSE", "LICENSE.md", "license.md", "LICENSE.txt"].find((candidate) => {
-    try {
-      return readFileSync(join(folder, candidate));
-    } catch {
-      return false;
-    }
-  });
+  const file = readdirSync(folder).find((candidate) => /^licen[cs]e(\.(md|txt))?$/i.test(candidate));
   if (!file) throw new Error(`${name} has no licence file to include`);
   return `${name} ${version} (${license})\n\n${readFileSync(join(folder, file), "utf8").trim()}\n`;
 });
@@ -59,7 +73,11 @@ execFileSync("next", [mode], {
   env: {
     ...process.env,
     NEXT_TELEMETRY_DISABLED: "1",
-    NEXT_PUBLIC_FILE_WORKER: publish("files", "worker.js", bundle.outputFiles[0].contents),
+    NEXT_PUBLIC_FILE_WORKER: files,
+    NEXT_PUBLIC_PDF_WORKER: pdf,
+    NEXT_PUBLIC_TABLE_WORKER: tables,
+    NEXT_PUBLIC_PDF_VIEW_WORKER: pdfView,
+    NEXT_PUBLIC_PDF_PARTS: `/engine/${pdfParts}/`,
     NEXT_PUBLIC_WEBP_ENCODER: publish("webp-encoder", "wasm", encoder),
   },
 });

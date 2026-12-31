@@ -20,7 +20,7 @@ describe("every tool", () => {
     expect(tool.fromRecipe({ ...recipe, steps: [{ ...recipe.steps[0]!, settings: { surprise: true } }] })).toBeUndefined();
   });
   it.each(tools.all)("$slug plans nothing for no files", (tool) => {
-    expect(tool.plan([], tool.defaults).outputs).toEqual([]);
+    expect(tool.plan([], tool.defaults, {}).outputs).toEqual([]);
   });
 });
 
@@ -39,7 +39,7 @@ describe("resize", () => {
     expect(resizeTool.settingsSchema.safeParse({ ...settings, width: null }).success).toBe(false);
   });
   it("keeps the format, folder and name", () => {
-    expect(resizeTool.plan([picture("shop/a.JPG", 10, 10), picture("b.png", 10, 10, "image/png")], settings).outputs.map(({ name, type }) => [name, type])).toEqual([
+    expect(resizeTool.plan([picture("shop/a.JPG", 10, 10), picture("b.png", 10, 10, "image/png")], settings, {}).outputs.map(({ name, type }) => [name, type])).toEqual([
       ["shop/a.JPG", "image/jpeg"],
       ["b.png", "image/png"],
     ]);
@@ -75,12 +75,12 @@ describe("crop", () => {
 });
 
 it("convert changes extensions and keeps the names apart", () => {
-  const { outputs } = convertTool.plan([picture("a.jpg", 9, 9), picture("a.png", 9, 9, "image/png"), picture("wrong.png", 9, 9)], convertTool.defaults);
+  const { outputs } = convertTool.plan([picture("a.jpg", 9, 9), picture("a.png", 9, 9, "image/png"), picture("wrong.png", 9, 9)], convertTool.defaults, {});
   expect(outputs.map(({ name }) => name)).toEqual(["a.webp", "a-2.webp", "wrong.webp"]);
 });
 
 it("compress passes the limit in bytes", () => {
-  expect(compressTool.plan([picture("a.png", 9, 9, "image/png")], compressTool.defaults).outputs[0]).toMatchObject({ name: "a.webp", task: { limit: { maxBytes: 200_000, mayShrink: false } } });
+  expect(compressTool.plan([picture("a.png", 9, 9, "image/png")], compressTool.defaults, {}).outputs[0]).toMatchObject({ name: "a.webp", task: { limit: { maxBytes: 200_000, mayShrink: false } } });
 });
 
 describe("rename", () => {
@@ -103,18 +103,18 @@ describe("rename", () => {
 it("duplicates compares content, not names, and never leaves files out by itself", () => {
   const sources = [{ ...file("a"), fingerprint: "1" }, { ...file("b"), fingerprint: "2" }, { ...file("c"), fingerprint: "1" }];
   expect(sameContent(sources).map((group) => group.map(({ id }) => id))).toEqual([["a", "c"], ["b"]]);
-  expect(duplicatesTool.plan(sources, {}).outputs).toHaveLength(3);
+  expect(duplicatesTool.plan(sources, {}, {}).outputs).toHaveLength(3);
 });
 
 it("create ZIP keeps folders and separates equal names", () => {
-  expect(createZipTool.plan([file("x/a.txt"), { ...file("x/a.txt"), id: "2" }, file("a.txt")], createZipTool.defaults).outputs.map(({ name }) => name)).toEqual(["x/a.txt", "x/a-2.txt", "a.txt"]);
+  expect(createZipTool.plan([file("x/a.txt"), { ...file("x/a.txt"), id: "2" }, file("a.txt")], createZipTool.defaults, {}).outputs.map(({ name }) => name)).toEqual(["x/a.txt", "x/a-2.txt", "a.txt"]);
 });
 
 it("extract ZIP refuses unsafe entries and says why", () => {
   const entry = (name: string, problem?: string) => ({ name, bytes: name.endsWith("/") ? 0 : 5, problem }) as never;
   const archive = file("z.zip", { entries: [entry("docs/"), entry("docs/a.txt"), entry("b/a.txt"), entry("../../evil.sh"), entry("/etc/passwd"), entry("secret.txt", "encrypted"), entry("link", "link")] });
-  const kept = extractZipTool.plan([archive], { keepFolders: true });
+  const kept = extractZipTool.plan([archive], { keepFolders: true }, {});
   expect(kept.outputs.map(({ name }) => name)).toEqual(["docs/a.txt", "b/a.txt"]);
   expect(kept.problems?.map(({ entry, reason }) => [entry, reason])).toEqual([["../../evil.sh", "unsafe-path"], ["/etc/passwd", "unsafe-path"], ["secret.txt", "encrypted"], ["link", "link"]]);
-  expect(extractZipTool.plan([archive], { keepFolders: false }).outputs.map(({ name }) => name)).toEqual(["a.txt", "a-2.txt"]);
+  expect(extractZipTool.plan([archive], { keepFolders: false }, {}).outputs.map(({ name }) => name)).toEqual(["a.txt", "a-2.txt"]);
 });
