@@ -26,6 +26,7 @@ input[aria-invalid="true"] { border-color: var(--dot-failed); }
 input[type="checkbox"], input[type="radio"] { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--action); }
 input[type="range"] { width: 100%; height: 28px; margin: 0; accent-color: var(--action); }
 
+.warning { padding: 10px 14px; border-inline-start: 4px solid var(--dot-failed); background: var(--canvas); border-radius: var(--radius-control); font-size: 14px; }
 .hint { color: var(--ink-soft); font-size: 14px; }
 .error { color: var(--dot-failed); font-size: 14px; }
 .panel { padding: 22px; background: var(--surface); border-radius: var(--radius-panel); }
@@ -38,7 +39,7 @@ input[type="range"] { width: 100%; height: 28px; margin: 0; accent-color: var(--
 .mark-checked { border-radius: 50%; background: var(--dot-checked); }
 .mark-failed { border-radius: 2px; background: var(--dot-failed); transform: rotate(45deg) scale(0.86); }
 
-.top { display: flex; align-items: center; justify-content: space-between; gap: 32px; padding: 14px 48px; background: var(--surface); border-block-end: 1px solid var(--line); }
+.top { display: flex; align-items: center; gap: 28px; padding: 14px 48px; background: var(--surface); border-block-end: 1px solid var(--line); }
 .top[data-home], .hero { background: #171636; color: #f1f0fb; --ink: #f1f0fb; --ink-soft: #b4b2d6; --surface: #201f47; --line: #3a3968; --control: #8582b8; --action: #89ffde; --on-action: #171636; }
 .top[data-home] { border: 0; }
 .wordmark { display: inline-flex; align-items: center; gap: 3px; min-height: 44px; font-size: 25px; font-weight: 750; font-stretch: 112%; letter-spacing: -0.02em; text-decoration: none; }
@@ -62,7 +63,8 @@ dialog h2 { font-size: 23px; }
 dialog p { margin-block: 8px 24px; }
 
 @media (max-width: 700px) {
-  .top { padding: 10px 16px; }
+  .top { gap: 8px; padding: 10px 16px; }
+  .search { min-height: 44px; }
   .top > nav { display: none; }
   .top .menu { display: block; }
   .menu summary { display: flex; align-items: center; min-height: 44px; padding: 0 16px; border: 1.5px solid var(--control); border-radius: var(--radius-control); font-weight: 600; cursor: pointer; list-style: none; }

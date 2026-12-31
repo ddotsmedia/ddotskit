@@ -1,8 +1,7 @@
 "use client";
 import { useRef, useState, useSyncExternalStore } from "react";
 import { deleteEverything } from "../storage/recipes.ts";
-import { getPackSession } from "../workspace/session.ts";
-import { forgetOpenRecipe } from "../workspace/open-recipe.ts";
+import { openRecipes } from "../workspace/open-recipe.ts";
 import { useLanguage } from "./language.tsx";
 import { readTheme, setTheme, subscribeToTheme, themes } from "./theme.ts";
 
@@ -14,11 +13,9 @@ export function Settings() {
 
   async function clear() {
     dialog.current?.close();
-    const session = getPackSession();
-    session.resetToDefaults();
-    // Also forgets the undo history, so it comes last.
-    session.clear();
-    forgetOpenRecipe();
+    // Loaded on demand, because this page otherwise needs no tool code.
+    (await import("../workspace/session.ts")).forgetSessions();
+    openRecipes.clear();
     setTheme("system");
     setOutcome(await deleteEverything().then(() => "cleared" as const, () => "clearFailed" as const));
   }

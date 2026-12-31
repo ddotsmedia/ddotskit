@@ -1,6 +1,9 @@
-import { Workspace } from "../../../../workspace/workspace.tsx";
 import { ar } from "../../../../i18n/ar.ts";
-import { describe } from "../../../metadata.ts";
+import { describe } from "../../../../app/metadata.ts";
+import { ToolPage } from "../../../../app/tool-page.tsx";
 
-export const metadata = describe(ar.pack.title, ar.pack.description);
-export default Workspace;
+const { name, description } = ar.tools["website-image-pack"];
+export const metadata = describe(name, description);
+export default function Page() {
+  return <ToolPage slug="website-image-pack" />;
+}

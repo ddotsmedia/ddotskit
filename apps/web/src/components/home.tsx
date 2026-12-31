@@ -1,55 +1,68 @@
 "use client";
+import type { AddedFile } from "@ddotskit/tools/runtime";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ChooseFiles, DropAnywhere } from "./choose-files.tsx";
 import { useLanguage } from "./language.tsx";
+import { packSlug, toolPage, type ToolCard } from "./tool-cards.ts";
+import { ToolList } from "./tool-list.tsx";
 
 // Demonstration A: each photograph gets one dot per width it is large enough for.
 const figureRows = [[480, 20], [960, 16], [1600, 10]] as const;
 
-export function Home() {
+export function Home({ cards }: { cards: readonly ToolCard[] }) {
   const { t, to } = useLanguage();
   const router = useRouter();
-  const open = useCallback(
-    async (files: File[]) => {
+  const [chosen, setChosen] = useState<{ files: AddedFile[]; fitting: ToolCard[] }>();
+  const choose = useCallback(
+    async (files: AddedFile[]) => {
       // Loaded on demand, so the home page stays light.
-      const { getPackSession } = await import("../workspace/session.ts");
-      void getPackSession().add(files);
-      router.push(to("/website-image-pack/"));
+      const { accepts, typeFor } = await import("@ddotskit/tools/types");
+      const types = files.map(({ file }) => typeFor(file.name, file.type));
+      setChosen({ files, fitting: cards.filter(({ acceptedTypes }) => types.every((type) => accepts(acceptedTypes, type))) });
     },
-    [router, to],
+    [cards],
   );
+  async function open({ slug }: ToolCard) {
+    const { openInTool } = await import("../workspace/open-in-tool.ts");
+    openInTool(slug, chosen!.files);
+    router.push(to(toolPage(slug)));
+  }
   return (
     <div className="home">
-      <DropAnywhere onFiles={open} />
+      <DropAnywhere onFiles={choose} />
       <div className="hero">
-        <div className="hero-copy">
-          <h1>{t.home.headline.map((line) => <span key={line}>{line} </span>)}</h1>
-          <p>{t.home.intro}</p>
-          <div className="hero-actions">
-            <ChooseFiles className="primary" onFiles={open}>{t.files.choose}</ChooseFiles>
-            <span>{t.home.drop}</span>
-          </div>
-        </div>
-        <figure className="fanout">
-          <div aria-hidden="true">
-            {figureRows.map(([width, count], row) => (
-              <div key={width} data-size={row + 1}>
-                <small dir="ltr">{width} px</small>
-                <span>{Array.from({ length: count }, (_, dot) => <i key={dot} style={{ animationDelay: `${dot * 22 + row * 160}ms` }} />)}</span>
+        {chosen ? (
+          <Chosen {...chosen} onChoose={choose} onOpen={(card) => void open(card)} />
+        ) : (
+          <>
+            <div className="hero-copy">
+              <h1>{t.home.headline.map((line) => <span key={line}>{line} </span>)}</h1>
+              <p>{t.home.intro}</p>
+              <div className="hero-actions">
+                <ChooseFiles className="primary" onFiles={choose}>{t.files.choose}</ChooseFiles>
+                <span>{t.home.drop}</span>
               </div>
-            ))}
-          </div>
-          <figcaption>{t.home.figure}</figcaption>
-        </figure>
+            </div>
+            <figure className="fanout">
+              <div aria-hidden="true">
+                {figureRows.map(([width, count], row) => (
+                  <div key={width} data-size={row + 1}>
+                    <small dir="ltr">{width} px</small>
+                    <span>{Array.from({ length: count }, (_, dot) => <i key={dot} style={{ animationDelay: `${dot * 22 + row * 160}ms` }} />)}</span>
+                  </div>
+                ))}
+              </div>
+              <figcaption><Link prefetch={false} href={to(toolPage(packSlug))}>{t.home.figure}</Link></figcaption>
+            </figure>
+          </>
+        )}
       </div>
       <section className="does">
-        <h2>{t.home.packTitle}</h2>
-        <ol>
-          {t.home.steps.map(({ name, text }) => <li key={name}><h3>{name}</h3><p>{text}</p></li>)}
-        </ol>
-        <Link prefetch={false} className="button" href={to("/website-image-pack/")}>{t.home.openPack}</Link>
+        <h2>{t.home.toolsTitle}</h2>
+        <ToolList cards={cards} level={3} />
+        <Link prefetch={false} className="button" href={to("/tools/")}>{t.home.allTools}</Link>
       </section>
       <section className="proof">
         <h2>{t.home.proofTitle}</h2>
@@ -58,6 +71,34 @@ export function Home() {
           <Link prefetch={false} href={to("/privacy/#check")}>{t.home.proofLink}</Link>
         </div>
       </section>
+    </div>
+  );
+}
+
+interface ChosenProps {
+  files: AddedFile[];
+  fitting: ToolCard[];
+  onChoose: (files: AddedFile[]) => void;
+  onOpen: (card: ToolCard) => void;
+}
+
+/** Offers only the tools that can open every chosen file. */
+function Chosen({ files, fitting, onChoose, onOpen }: ChosenProps) {
+  const { t, say, bytes } = useLanguage();
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    heading.current?.focus();
+    heading.current?.scrollIntoView({ block: "nearest" });
+  }, [files]);
+  const size = files.reduce((sum, { file }) => sum + file.size, 0);
+  return (
+    <div className="chosen">
+      <div className="hero-copy">
+        <h1 ref={heading} tabIndex={-1}>{say(t.counts.files, { count: files.length })}</h1>
+        <p>{bytes(size)}. {fitting.length > 0 ? t.home.chosen : t.home.nothingFits}</p>
+        <ChooseFiles onFiles={onChoose}>{t.home.chooseOthers}</ChooseFiles>
+      </div>
+      <ToolList cards={fitting} onOpen={onOpen} />
     </div>
   );
 }

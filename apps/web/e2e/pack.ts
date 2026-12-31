@@ -13,26 +13,34 @@ export const edge = (name: string) => join(fixtures, "edge", name);
 
 export interface CheckedPack {
   images: { name: string; bytes: number; format: string; signature: string; width: number; height: number; metadata: string[]; corners: number[][]; alpha: number }[];
+  files: { name: string; sha256: string; date: string; bytes: number; packed: number }[];
   manifest: {
     recipe: { name: string; steps: { settings: Record<string, unknown> }[] };
     totals: { files: number; bytes: number };
-    files: { name: string; source: string; width: number; height: number; bytes: number }[];
+    files: { name: string; source: string; width: number; height: number; bytes: number; note?: string }[];
     failed: { sourceName: string; reason: string }[];
+    leftOut?: { sourceName: string; sameAs: string }[];
   };
 }
 
-export async function addFiles(page: Page, files: string[]) {
-  const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.getByRole("button", { name: /^(Choose|Add) photographs$/ }).click()]);
+export async function chooseFiles(page: Page, button: string | RegExp, files: string[]) {
+  const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.getByRole("button", { name: button }).first().click()]);
   await chooser.setFiles(files);
 }
+export const addFiles = (page: Page, files: string[]) => chooseFiles(page, /^(Choose|Add) photographs$/, files);
 
 export const make = (page: Page) => page.getByRole("button", { name: /^Make \d+ images?$/ }).click();
 export const outcome = (page: Page) => page.getByRole("heading", { level: 1 });
 
-export async function exportPack(page: Page): Promise<CheckedPack> {
-  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Export ZIP" }).click()]);
-  const report = execFileSync("python3", ["-I", fileURLToPath(new URL("check_pack.py", import.meta.url)), await download.path()], { encoding: "utf8" });
-  return JSON.parse(report) as CheckedPack;
+export const python = (script: string, ...args: string[]) => execFileSync("python3", ["-I", fileURLToPath(new URL(script, import.meta.url)), ...args], { encoding: "utf8" });
+
+export async function takeFile(page: Page, button: string): Promise<{ name: string; path: string }> {
+  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: button }).first().click()]);
+  return { name: download.suggestedFilename(), path: await download.path() };
+}
+
+export async function exportPack(page: Page, button = "Export ZIP"): Promise<CheckedPack> {
+  return JSON.parse(python("check_pack.py", (await takeFile(page, button)).path)) as CheckedPack;
 }
 
 export function expectDemonstrationA({ images, manifest }: CheckedPack) {

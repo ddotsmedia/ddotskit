@@ -1,7 +1,6 @@
 import { decodeRecipe, type Recipe } from "@ddotskit/engine";
-import { fromRecipe } from "@ddotskit/tools/website-pack";
+import type { Session } from "@ddotskit/tools/runtime";
 import { findRecipe } from "../storage/recipes.ts";
-import { getPackSession } from "./session.ts";
 
 export interface OpenRecipe {
   /** Set once the recipe has been saved, so saving again updates it. */
@@ -9,25 +8,29 @@ export interface OpenRecipe {
   name: string;
 }
 
-let open: OpenRecipe | undefined;
+const open = new Map<string, OpenRecipe>();
 const listeners = new Set<() => void>();
+const publish = () => listeners.forEach((listener) => listener());
 
 /** Kept outside the page, so visiting Settings does not lose the recipe's name. */
-export const openRecipe = {
+export const openRecipes = {
   subscribe(listener: () => void) {
     listeners.add(listener);
     return () => void listeners.delete(listener);
   },
-  get: () => open,
-  set(next: OpenRecipe | undefined) {
-    open = next;
-    for (const listener of listeners) listener();
+  get: (slug: string) => open.get(slug),
+  set(slug: string, recipe: OpenRecipe) {
+    open.set(slug, recipe);
+    publish();
+  },
+  clear() {
+    open.clear();
+    publish();
   },
 };
-export const forgetOpenRecipe = () => openRecipe.set(undefined);
 
 /** Opens the recipe named after `#` in the address. Returns undefined when there is none. */
-export async function openFromAddress(hash: string): Promise<{ name: string } | "failed" | undefined> {
+export async function openFromAddress(session: Session<unknown>, hash: string): Promise<{ name: string } | "failed" | undefined> {
   const address = new URLSearchParams(hash.slice(1));
   const saved = address.get("saved");
   const shared = address.get("recipe");
@@ -38,9 +41,9 @@ export async function openFromAddress(hash: string): Promise<{ name: string } | 
     const result = decodeRecipe(shared!);
     if (result.ok) recipe = result.recipe;
   }
-  const settings = recipe && fromRecipe(recipe);
-  if (!recipe || !settings || !getPackSession().change(settings)) return "failed";
+  const settings = recipe && session.workflow.fromRecipe(recipe);
+  if (!recipe || !settings || !session.change(settings)) return "failed";
   // A shared recipe becomes a new one when saved. It never replaces a recipe on this device.
-  openRecipe.set(saved ? { id: saved, name: recipe.name } : { name: recipe.name });
+  openRecipes.set(session.workflow.slug, saved ? { id: saved, name: recipe.name } : { name: recipe.name });
   return { name: recipe.name };
 }

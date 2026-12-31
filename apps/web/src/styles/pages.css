@@ -5,6 +5,8 @@
 .hero-copy p { margin-block: 28px 32px; max-width: 34em; font-size: 20px; color: var(--ink-soft); }
 .hero-actions { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; color: var(--ink-soft); }
 .hero .primary { min-height: 56px; font-size: 19px; }
+.chosen { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr); gap: 40px; align-items: start; }
+.chosen .tool-list { grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); }
 .fanout > div { display: grid; gap: 22px; }
 .fanout > div > div { display: grid; gap: 10px; }
 .fanout small { font-size: 14px; color: var(--ink-soft); }
@@ -20,10 +22,7 @@
 .does, .proof { padding: 80px 48px 0; }
 :is(.does, .proof) > h2 { font-size: 34px; line-height: 1.2; font-weight: 700; letter-spacing: -0.02em; margin-block-end: 28px; }
 [lang="ar"] :is(.does, .proof) > h2 { letter-spacing: 0; font-weight: 600; }
-.does ol { display: grid; grid-template-columns: repeat(4, 1fr); gap: 32px; margin-block-end: 32px; list-style: none; border-block-start: 2px solid var(--ink); }
-.does li { padding-block-start: 20px; }
-.does h3 { font-size: 23px; line-height: 1.25; font-weight: 700; margin-block-end: 6px; }
-.does li p { color: var(--ink-soft); }
+.does .button { margin-block-start: 24px; }
 .proof { display: grid; grid-template-columns: 1fr 1.4fr; gap: 48px; padding-block-end: 96px; }
 .proof p { font-size: 20px; }
 .proof a { display: inline-block; margin-block-start: 16px; font-weight: 700; color: var(--action); text-underline-offset: 4px; }
@@ -50,18 +49,17 @@
 .copy-status:empty { display: none; }
 
 @media (max-width: 1000px) {
-  .hero { grid-template-columns: 1fr; gap: 40px; }
-  .does ol { grid-template-columns: 1fr 1fr; }
+  .hero, .chosen { grid-template-columns: minmax(0, 1fr); gap: 40px; }
 }
 @media (max-width: 700px) {
   .hero { padding: 24px 16px 40px; }
   .hero-copy p { font-size: 18px; margin-block: 18px 24px; }
+  .chosen { gap: 24px; }
   .hero-actions span { display: none; }
   .hero .primary { width: 100%; }
   .fanout > div { gap: 14px; }
   .does, .proof { padding: 48px 16px 0; }
   :is(.does, .proof) > h2 { font-size: 27px; margin-block-end: 18px; }
-  .does ol { grid-template-columns: 1fr; gap: 4px; }
   .proof { grid-template-columns: 1fr; gap: 0; padding-block-end: 56px; }
   .text-page { padding: 32px 16px 56px; }
   .text-page h1 { font-size: 40px; }

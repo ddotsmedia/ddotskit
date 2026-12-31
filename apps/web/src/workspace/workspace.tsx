@@ -1,59 +1,59 @@
 "use client";
-import { outputStatus, packLimits, type PackSnapshot } from "@ddotskit/tools/website-pack";
-import { DotMatrix, type DotRow, type DotStatus } from "@ddotskit/ui";
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import type { AddedFile } from "@ddotskit/tools/runtime";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { ChooseFiles, DropAnywhere } from "../components/choose-files.tsx";
-import { useLanguage, type Language } from "../components/language.tsx";
-import { download } from "./files.ts";
-import { openFromAddress, openRecipe } from "./open-recipe.ts";
-import { Preview } from "./preview.tsx";
+import { useLanguage } from "../components/language.tsx";
+import type { Slug } from "../components/tool-cards.ts";
+import { useStarted } from "../components/use-started.ts";
+import { ContinueWith } from "./continue-with.tsx";
+import { loadSamples } from "./files.ts";
+import { openFromAddress, openRecipes } from "./open-recipe.ts";
 import { Problems } from "./problems.tsx";
-import { RecipeSettings } from "./recipe-settings.tsx";
 import { Results } from "./results.tsx";
-import { canProcessImages } from "./session.ts";
+import { canProcessFiles, openSession } from "./session.ts";
+import { SaveRecipe } from "./settings/save-recipe.tsx";
 import { SourceList } from "./source-list.tsx";
-import { usePack } from "./use-pack.ts";
+import { useTake } from "./take.tsx";
+import { toolUis } from "./tool-uis.ts";
+import type { Shown } from "./ui.ts";
 
-const statuses: DotStatus[] = ["waiting", "running", "checked", "failed", "cancelled"];
 const never = () => () => undefined;
+const chooseTexts = { photographs: "choosePhotographs", files: "choose", archives: "chooseArchives" } as const;
+const formatTexts = { photographs: "images", files: "files", archives: "archives" } as const;
+const acceptTypes = { photographs: "image/jpeg,image/png,image/webp", files: undefined, archives: ".zip,application/zip" };
 
-function dotRows(pack: PackSnapshot, { t, say }: Language): DotRow[] {
-  const fileNames = new Map(pack.sources.map(({ id, file }) => [id, file.name]));
-  return [...pack.settings.widths]
-    .sort((a, b) => a - b)
-    .map((width) => ({
-      id: String(width),
-      label: say(t.pack.pixels, { count: String(width) }),
-      dots: pack.plan.outputs
-        .filter((output) => output.width === width)
-        .map(({ id, sourceId }) => ({ id, label: say(t.pack.output, { file: fileNames.get(sourceId) ?? "", width: String(width) }), status: outputStatus(pack, id) })),
-    }))
-    .filter((row) => row.dots.length > 0);
-}
-
-export function Workspace() {
-  const language = useLanguage();
-  const { t, say } = language;
-  const { session, pack } = usePack();
-  const recipe = useSyncExternalStore(openRecipe.subscribe, openRecipe.get, () => undefined);
-  const supported = useSyncExternalStore(never, canProcessImages, () => true);
+/** The page of every tool. What differs between tools is in `tool-uis.ts`. */
+export function Workspace({ slug }: { slug: Slug }) {
+  const { t, say } = useLanguage();
+  const [{ session, subscribe }] = useState(() => openSession(slug));
+  const state = useSyncExternalStore(subscribe, session.getSnapshot, session.getSnapshot);
+  const getRecipe = useCallback(() => openRecipes.get(slug), [slug]);
+  const recipe = useSyncExternalStore(openRecipes.subscribe, getRecipe, () => undefined);
+  const supported = useSyncExternalStore(never, canProcessFiles, () => true);
+  const started = useStarted();
   const [editing, setEditing] = useState(false);
   const [chosen, setChosen] = useState<{ sourceId: string; outputId?: string }>();
-  const [exportedJob, setExportedJob] = useState<string>();
   const [notice, setNotice] = useState<string>();
 
-  const { job, plan, outputs, sources } = pack;
+  const ui = toolUis[slug];
+  const text = t.tools[slug];
+  const words = t.work[ui.kind];
+  const accept = acceptTypes[ui.opens];
+  const { job, outputs, results, sources } = state;
+  const { limits } = session.workflow;
+  // Files that only get a new name or place need no work before the export.
+  const needsRun = ui.kind === "images" || ui.opens === "archives";
   const running = job?.status === "running";
   const finished = job !== undefined && !running;
-  const checking = sources.some(({ state }) => state === "checking");
-  const missing = plan.outputs.filter(({ id }) => !outputs.has(id)).length;
-  const readyCount = plan.outputs.length - missing;
-  const exported = exportedJob !== undefined && exportedJob === job?.id;
-  const recipeName = recipe?.name ?? t.pack.title;
+  const checking = sources.some((source) => source.state === "checking");
+  const missing = outputs.filter(({ id }) => !results.has(id)).length;
+  const readyCount = outputs.length - missing;
+  const recipeName = recipe?.name ?? text.name;
+  const take = useTake(ui, session, state, recipeName.trim() || text.name);
 
   useEffect(() => {
     const open = async () => {
-      const opened = await openFromAddress(location.hash);
+      const opened = await openFromAddress(session, location.hash);
       if (!opened) return;
       history.replaceState(null, "", location.pathname);
       setNotice(opened === "failed" ? t.recipe.openFailed : say(t.recipe.opened, { name: opened.name }));
@@ -61,10 +61,10 @@ export function Workspace() {
     void open();
     addEventListener("hashchange", open);
     return () => removeEventListener("hashchange", open);
-  }, [t, say]);
+  }, [session, t, say]);
 
-  // Finished images exist only in this page, so leaving by accident would lose them.
-  const unsaved = running || (readyCount > 0 && !exported);
+  // Finished files exist only in this page, so leaving by accident would lose them.
+  const unsaved = needsRun && (running || (readyCount > 0 && !take.taken));
   useEffect(() => {
     if (!unsaved) return;
     const warn = (event: BeforeUnloadEvent) => event.preventDefault();
@@ -73,107 +73,102 @@ export function Workspace() {
   }, [unsaved]);
 
   const add = useCallback(
-    (files: File[]) => {
+    (files: AddedFile[]) => {
       setNotice(undefined);
       void session.add(files);
     },
     [session],
   );
+  const addSamples = () => loadSamples(ui.samples).then(add, () => setNotice(t.files.sampleFailed));
   const run = () => {
     setEditing(false);
     void session.run();
   };
-  const exportZip = async () => {
-    const id = job?.id;
-    const archive = await session.export(recipeName.trim() || t.pack.title);
-    if (!archive) return;
-    download(archive, "website-images.zip");
-    if (session.getSnapshot().job?.status !== "running") setExportedJob(id);
-  };
 
-  const rows = useMemo(() => dotRows(pack, language), [pack, language]);
-  const isReady = ({ state }: { state: string }) => state === "ready";
-  const shownSource = sources.find((source) => source.id === chosen?.sourceId && isReady(source)) ?? sources.find(isReady);
-  // Shows the largest finished image until the person picks another one.
-  const shownOutput = plan.outputs.find(({ id }) => id === chosen?.outputId) ?? plan.outputs.findLast(({ id, sourceId }) => sourceId === shownSource?.id && outputs.has(id));
-
-  if (finished && !editing) {
+  if (needsRun && finished && !editing) {
     return (
       <>
         <DropAnywhere onFiles={add} />
-        <Results key={job.id} pack={pack} exported={exported} onExport={() => void exportZip()} onEdit={() => setEditing(true)} />
+        <Results key={job.id} ui={ui} accept={accept} session={session} state={state} take={take} onEdit={() => setEditing(true)} />
       </>
     );
   }
 
-  const progress = running
-    ? say(t.pack.progress, { done: readyCount, total: plan.outputs.length })
-    : checking
-      ? t.pack.checking
-      : say(t.pack.plan, { photographs: say(t.photographs, { count: new Set(plan.outputs.map(({ sourceId }) => sourceId)).size }), images: say(t.images, { count: plan.outputs.length }) });
-  const present = new Set(rows.flatMap((row) => row.dots.map((dot) => dot.status)));
+  const isReady = (source: (typeof sources)[number]) => source.state === "ready";
+  const source = sources.find((source) => source.id === chosen?.sourceId && isReady(source)) ?? sources.find(isReady);
+  const own = outputs.filter(({ sourceId }) => sourceId === source?.id);
+  const shown: Shown = {
+    source,
+    // Shows the largest finished image until the person picks another one.
+    output: own.find(({ id }) => id === chosen?.outputId) ?? own.findLast(({ id }) => results.has(id)) ?? (own.length === 1 ? own[0] : undefined),
+    showOutput: (outputId) => setChosen({ outputId, sourceId: outputs.find(({ id }) => id === outputId)!.sourceId }),
+  };
+  const panel = { session, state, running, shown };
+  const { View, Settings } = ui;
+  const empty = sources.length === 0;
 
   return (
     <div className="work">
       <DropAnywhere disabled={running || !supported} onFiles={add} />
       <div className="title-row">
-        <h1>{t.pack.title}</h1>
-        <p className="local"><i />{t.pack.local}</p>
-        <div className="tools">
-          <button type="button" disabled={running || !pack.canUndo} onClick={() => session.undo()}>{t.pack.undo}</button>
-          <button type="button" disabled={running} onClick={() => session.resetToDefaults()}>{t.pack.reset}</button>
-        </div>
+        <h1>{text.name}</h1>
+        <p className="local"><i />{t.work.local}</p>
+        {Settings && (
+          <div className="tools">
+            <button type="button" disabled={running || !state.canUndo} onClick={() => session.undo()}>{t.work.undo}</button>
+            <button type="button" disabled={running} onClick={() => session.resetToDefaults()}>{t.work.reset}</button>
+          </div>
+        )}
       </div>
       <div className="notices" role="status">{notice && <p className="notice">{notice}</p>}</div>
-      <div className="bench" data-empty={sources.length === 0 || undefined}>
-        {sources.length > 0 && <SourceList pack={pack} running={running} shownSource={shownSource?.id} onShow={(sourceId) => setChosen({ sourceId })} />}
+      <div className="bench" data-list={(!empty && ui.kind === "images") || undefined} data-settings={Settings !== undefined || undefined}>
+        {!empty && ui.kind === "images" && <SourceList session={session} state={state} accept={accept} running={running} shownSource={source?.id} onShow={(sourceId) => setChosen({ sourceId })} />}
         <div className="view">
-          {sources.length === 0 ? (
+          {empty ? (
             <section className="empty panel">
               <span className="empty-dots" aria-hidden="true"><i /><i /><i /></span>
-              <h2>{supported ? t.pack.empty : t.pack.unsupported}</h2>
-              {supported && <ChooseFiles className="primary" onFiles={add}>{t.files.choose}</ChooseFiles>}
-              {supported && <p className="hint">{say(t.files.formats, { files: packLimits.maxFiles, megabytes: packLimits.maxBytesPerFile / 1e6 })}</p>}
+              <h2>{supported ? text.empty : t.work.unsupported}</h2>
+              {supported && (
+                <>
+                  <div className="row">
+                    <ChooseFiles className="primary" accept={accept} onFiles={add}>{t.files[chooseTexts[ui.opens]]}</ChooseFiles>
+                    {ui.opens === "files" && <ChooseFiles folder onFiles={add}>{t.files.chooseFolder}</ChooseFiles>}
+                  </div>
+                  <p className="hint">{say(t.files.formats[formatTexts[ui.opens]], { files: limits.maxFiles, megabytes: limits.maxBytesPerFile / 1e6 })}</p>
+                  <button type="button" className="link" disabled={!started} onClick={() => void addSamples()}>{t.files.sample}</button>
+                </>
+              )}
             </section>
           ) : (
             <>
-              <section className="matrix panel">
-                <p className="count" data-testid="progress">{progress}</p>
-                {rows.length > 0 && (
-                  <>
-                    <DotMatrix
-                      label={t.pack.matrix}
-                      rows={rows}
-                      statusLabels={t.pack.status}
-                      {...(shownOutput && { selectedId: shownOutput.id })}
-                      onSelect={(outputId) => setChosen({ outputId, sourceId: plan.outputs.find(({ id }) => id === outputId)!.sourceId })}
-                    />
-                    <p className="key" aria-hidden="true">
-                      {statuses.filter((status) => present.has(status)).map((status) => <span key={status}><i data-status={status} />{t.pack.legend[status]}</span>)}
-                    </p>
-                  </>
-                )}
-                {pack.memory.workers === 1 && pack.memory.peakBytes > 150_000_000 && <p className="hint">{t.pack.heavy}</p>}
-              </section>
-              <Preview source={shownSource} output={shownOutput} content={shownOutput && outputs.get(shownOutput.id)} />
-              <Problems pack={pack} />
+              <View {...panel} />
+              <Problems session={session} state={state} accept={accept} archives={ui.opens === "archives"} />
+              {!needsRun && <ContinueWith workflow={session.workflow} state={state} />}
             </>
           )}
         </div>
-        <RecipeSettings pack={pack} running={running} name={recipeName} id={recipe?.id} />
+        {Settings && (
+          <section className="settings panel" aria-labelledby="settings-title">
+            <h2 id="settings-title">{t.recipe.settings}</h2>
+            <fieldset disabled={running || !started}><Settings {...panel} /></fieldset>
+            <SaveRecipe session={session} settings={state.settings} name={recipeName} id={recipe?.id} />
+          </section>
+        )}
       </div>
-      {sources.length > 0 && (
+      {!empty && (
         <div className="actions">
-          {running && <button type="button" onClick={() => session.cancel()}>{t.pack.cancel}</button>}
-          {running ? (
-            <button type="button" className="primary" disabled={readyCount === 0 || pack.exporting} onClick={() => void exportZip()}>
-              {pack.exporting ? t.pack.preparing : say(t.pack.exportReady, { count: readyCount })}
+          {!needsRun && take.note && <small role="status">{take.note}</small>}
+          {running && <button type="button" onClick={() => session.cancel()}>{t.work.cancel}</button>}
+          {running && ui.kind === "images" && (
+            <button type="button" className="primary" disabled={readyCount === 0 || state.exporting} onClick={take.run}>
+              {state.exporting ? t.work.preparing : say(words.exportReady, { count: readyCount })}
             </button>
-          ) : missing > 0 || !finished ? (
-            <button type="button" className="primary" disabled={checking || plan.outputs.length === 0 || !supported} onClick={run}>{say(t.pack.make, { count: missing })}</button>
-          ) : (
-            <button type="button" className="primary" onClick={() => setEditing(false)}>{t.pack.results}</button>
           )}
+          {!running && !needsRun && <button type="button" className="primary" disabled={take.disabled} onClick={take.run}>{take.label}</button>}
+          {!running && needsRun && (missing > 0 || !finished) && (
+            <button type="button" className="primary" disabled={checking || outputs.length === 0 || !supported || state.tooLarge} onClick={run}>{say(words.make, { count: missing })}</button>
+          )}
+          {needsRun && finished && missing === 0 && <button type="button" className="primary" onClick={() => setEditing(false)}>{t.work.results}</button>}
         </div>
       )}
     </div>

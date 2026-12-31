@@ -1,7 +1,7 @@
-// Bundles the image worker on its own, so it can be served with its own security policy, then runs Next.js.
+// Bundles the file worker on its own, so it can be served with its own security policy, then runs Next.js.
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -22,7 +22,7 @@ rmSync(generated, { recursive: true, force: true });
 mkdirSync(generated, { recursive: true });
 
 const bundle = await build({
-  entryPoints: [require.resolve("@ddotskit/tools/website-pack/worker")],
+  entryPoints: [require.resolve("@ddotskit/tools/worker")],
   bundle: true,
   write: false,
   minify: true,
@@ -59,7 +59,14 @@ execFileSync("next", [mode], {
   env: {
     ...process.env,
     NEXT_TELEMETRY_DISABLED: "1",
-    NEXT_PUBLIC_PACK_WORKER: publish("pack", "worker.js", bundle.outputFiles[0].contents),
+    NEXT_PUBLIC_FILE_WORKER: publish("files", "worker.js", bundle.outputFiles[0].contents),
     NEXT_PUBLIC_WEBP_ENCODER: publish("webp-encoder", "wasm", encoder),
   },
 });
+
+// Search engines need full addresses, which exist only once the website has a domain.
+if (mode === "build" && process.env.SITE_URL) {
+  const pages = readdirSync(join(root, "out"), { recursive: true }).filter((path) => /(^|\/)index\.html$/.test(path));
+  const addresses = pages.map((path) => new URL(path.replace(/index\.html$/, ""), process.env.SITE_URL).href).sort();
+  writeFileSync(join(root, "out/sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${addresses.map((address) => `<url><loc>${address}</loc></url>`).join("\n")}\n</urlset>\n`);
+}

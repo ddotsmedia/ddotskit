@@ -1,0 +1,28 @@
+import { describe, expect, it } from "vitest";
+import { toolCards } from "../app/tool-cards.ts";
+import { ar } from "../i18n/ar.ts";
+import { en } from "../i18n/en.ts";
+import { findTools } from "./find-tools.ts";
+
+const first = (query: string, messages = en) => findTools(toolCards, messages.tools, query)[0]?.slug;
+
+describe("findTools", () => {
+  it("finds tools by name, format, task and synonym", () => {
+    expect(["resize", "unzip", "JPG to PNG", "same files", "16:9", "bulk rename", "kb"].map((query) => first(query))).toEqual([
+      "resize-images", "extract-zip", "convert-images", "find-duplicate-files", "crop-images", "rename-files", "compress-images",
+    ]);
+  });
+  it("understands a whole request", () => {
+    expect(findTools(toolCards, en.tools, "make a photo smaller").slice(0, 2).map(({ slug }) => slug).sort()).toEqual(["compress-images", "resize-images"]);
+  });
+  it("ignores Arabic spelling variants, vowel marks and the article", () => {
+    expect(["قص الصور", "فك الضغط", "إعادة تسميه", "اعادة تسمية", "مُكرّر"].map((query) => first(query, ar))).toEqual(["crop-images", "extract-zip", "rename-files", "rename-files", "find-duplicate-files"]);
+  });
+  it("lists everything for an empty search and nothing for nonsense", () => {
+    expect(findTools(toolCards, en.tools, "  ")).toHaveLength(9);
+    expect(findTools(toolCards, en.tools, "zzz")).toEqual([]);
+  });
+  it("has text for every tool", () => {
+    expect(toolCards.map(({ slug }) => slug).sort()).toEqual(Object.keys(en.tools).sort());
+  });
+});

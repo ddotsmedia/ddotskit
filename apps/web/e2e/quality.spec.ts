@@ -2,7 +2,8 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { addFiles, edge, make, outcome, photographs } from "./pack.ts";
 
-const pages = ["/", "/website-image-pack/", "/recipes/", "/privacy/", "/settings/"];
+const tools = ["resize-images", "crop-images", "convert-images", "compress-images", "rename-files", "find-duplicate-files", "create-zip", "extract-zip"];
+const pages = ["/", "/tools/", "/website-image-pack/", ...tools.map((slug) => `/tools/${slug}/`), "/recipes/", "/privacy/", "/settings/"];
 
 async function expectAccessible(page: Page) {
   // Colours must be measured after movement has finished.
@@ -12,16 +13,35 @@ async function expectAccessible(page: Page) {
 }
 const expectNoSideways = async (page: Page) => expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
 
-for (const colorScheme of ["light", "dark"] as const) {
-  test(`every page is accessible and fits a phone, ${colorScheme}`, async ({ page }) => {
+test.describe.configure({ mode: "parallel" });
+
+for (const [colorScheme, prefix] of [["light", ""], ["dark", "/ar"], ["dark", ""], ["light", "/ar"]] as const) {
+  test(`every page is accessible and fits a phone, ${colorScheme}${prefix}`, async ({ page }) => {
     await page.emulateMedia({ colorScheme });
     await page.setViewportSize({ width: 360, height: 740 });
-    for (const address of pages.flatMap((path) => [path, `/ar${path}`])) {
+    for (const address of pages.map((path) => `${prefix}${path}`)) {
       await page.goto(address);
       await expect(page.locator("html")).toHaveAttribute("dir", address.startsWith("/ar/") ? "rtl" : "ltr");
       await expectAccessible(page);
       await expectNoSideways(page);
     }
+  });
+}
+
+for (const slug of tools) {
+  test(`${slug} is accessible with sample files open`, async ({ page }) => {
+    await page.goto(`/tools/${slug}/`);
+    await page.getByRole("button", { name: "Try it with sample files" }).click();
+    const primary = page.locator(".actions .primary");
+    await expect(primary).toBeEnabled();
+    await expectAccessible(page);
+    await page.setViewportSize({ width: 360, height: 740 });
+    await expectNoSideways(page);
+    if (!/^(Make|Extract)/.test((await primary.textContent())!)) return;
+    await primary.click();
+    await expect(outcome(page)).toHaveText(/ready$/);
+    await expectAccessible(page);
+    await expectNoSideways(page);
   });
 }
 
@@ -71,7 +91,7 @@ test("pages stay within their JavaScript budgets", async ({ page, browserName })
   session.on("Network.loadingFinished", ({ requestId, encodedDataLength }) => {
     if (scripts.has(requestId)) bytes += encodedDataLength;
   });
-  for (const [address, budget] of [["/", 200_000], ["/website-image-pack/", 230_000]] as const) {
+  for (const [address, budget] of [["/", 200_000], ["/website-image-pack/", 230_000], ["/tools/crop-images/", 230_000]] as const) {
     bytes = 0;
     await page.goto(address, { waitUntil: "networkidle" });
     test.info().annotations.push({ type: "weight", description: `${address} ${Math.round(bytes / 1000)} kB` });

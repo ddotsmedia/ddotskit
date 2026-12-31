@@ -41,8 +41,10 @@ export async function findRecipe(id: string): Promise<Recipe | undefined> {
   return (await listRecipes()).find((saved) => saved.id === id)?.recipe;
 }
 
-export function saveRecipe(recipe: Recipe): Promise<void> {
-  return withDatabase(async (db) => void (await db.put("recipes", { id: recipe.id, savedAt: Date.now(), recipe })));
+/** Refuses a recipe that could not be opened again. */
+export async function saveRecipe(recipe: Recipe): Promise<void> {
+  if (!readRecipe(recipe).ok) throw new Error("This recipe is not valid");
+  await withDatabase(async (db) => void (await db.put("recipes", { id: recipe.id, savedAt: Date.now(), recipe })));
 }
 
 export function deleteRecipe(id: string): Promise<void> {

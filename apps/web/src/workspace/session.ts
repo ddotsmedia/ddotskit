@@ -1,4 +1,5 @@
-import { PackSession } from "@ddotskit/tools/website-pack";
+import { workflowBySlug } from "@ddotskit/tools/catalog";
+import { Session } from "@ddotskit/tools/runtime";
 
 let encoder: Promise<ArrayBuffer> | undefined;
 
@@ -18,21 +19,36 @@ function readDevice() {
   return { cores: hardwareConcurrency || 2, memoryGb: deviceMemory, phone: matchMedia("(pointer: coarse)").matches };
 }
 
-let session: PackSession | undefined;
+const sessions = new Map<string, { session: Session<unknown>; subscribe: (listener: () => void) => () => void }>();
 
-/** One session per page load, so files chosen on the home page are still there in the workspace. */
-export const getPackSession = () =>
-  (session ??= new PackSession({ createWorker: () => new Worker(process.env.NEXT_PUBLIC_PACK_WORKER!), loadWebpEncoder, device: readDevice() }));
+/** One session per tool and page load, so files stay open while the person looks at other pages. */
+export function openSession(slug: string) {
+  let open = sessions.get(slug);
+  if (!open) {
+    const session = new Session(workflowBySlug(slug)!, { createWorker: () => new Worker(process.env.NEXT_PUBLIC_FILE_WORKER!), loadWebpEncoder, device: readDevice() });
+    open = { session, subscribe: (listener) => subscribe(session, listener) };
+    // Pages are also drawn while the website is built, where nothing must be shared.
+    if (typeof window !== "undefined") sessions.set(slug, open);
+  }
+  return open;
+}
 
-export const canProcessImages = () =>
+export function forgetSessions(): void {
+  for (const { session } of sessions.values()) {
+    session.resetToDefaults();
+    // Also forgets the undo history, so it comes last.
+    session.clear();
+  }
+}
+
+export const canProcessFiles = () =>
   typeof Worker !== "undefined" && typeof OffscreenCanvas !== "undefined" && typeof createImageBitmap !== "undefined" && typeof WebAssembly !== "undefined";
 
 /**
- * Redraws at most once per frame while images are being made. Other changes are shown at once,
+ * Redraws at most once per frame while files are being made. Other changes are shown at once,
  * because text fields need that to keep the cursor in place.
  */
-export function subscribe(listener: () => void): () => void {
-  const current = getPackSession();
+function subscribe(current: Session<unknown>, listener: () => void): () => void {
   let frame = 0;
   const unsubscribe = current.subscribe(() => {
     if (current.getSnapshot().job?.status !== "running") {
