@@ -264,7 +264,7 @@ test("home offers only tools that fit, and results continue in another tool", as
   await chooseFiles(page, "Choose files", [photographs[0]!, note!]);
   await expect(outcome(page)).toHaveText("2 files");
   await expect(outcome(page)).toBeFocused();
-  await expect(page.locator(".chosen .tool-list").getByRole("button")).toHaveText(["Rename files", "Find duplicate files", "Create a ZIP", "File checksums"]);
+  await expect(page.locator(".chosen .tool-list").getByRole("button")).toHaveText(["Rename files", "Find duplicate files", "Create a ZIP", "File checksums", "Split a file"]);
   await chooseFiles(page, "Choose other files", [photographs[0]!]);
   await page.locator(".chosen").getByRole("button", { name: "Resize images" }).click();
   await page.getByLabel("Width").fill("700");

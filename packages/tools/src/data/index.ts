@@ -6,6 +6,7 @@ import { defineTool, type Edits, type PlannedOutput, type ReadySource } from "..
 import { comparedFiles } from "../tables/index.ts";
 import { arrayPolicies, type JsonTask } from "./task.ts";
 
+export { hashText, hashTool, textHashes, type HashSettings, type TextHash } from "./hash.ts";
 export { convertText, encodeTool, longestText, textCodes, type EncodeSettings, type TextCode } from "./encode.ts";
 export { delimiters, type Delimiter } from "@ddotskit/codecs/csv";
 export { drafts, type Draft } from "@ddotskit/codecs/json-schema";

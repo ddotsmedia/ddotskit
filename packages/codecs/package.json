@@ -21,6 +21,8 @@
     "./pages": "./src/pages.ts",
     "./picture-pdf": "./src/picture-pdf.ts",
     "./qr": "./src/qr.ts",
+    "./metadata": "./src/metadata.ts",
+    "./adjust": "./src/adjust.ts",
     "./text-diff": "./src/text-diff.ts",
     "./text-code": "./src/text-code.ts"
   },

@@ -45,5 +45,11 @@ A tool moves to Done only when its route, contract tests, limits, sample, guidan
 | D06 | Developer | Compare texts | Done after launch preparation, `apps/web/e2e/more-tools.spec.ts` |
 | D07 | Developer | Decode a JWT | Done after launch preparation, `apps/web/e2e/more-tools.spec.ts` |
 | G06 | Design | Colour scale | Done after launch preparation, `apps/web/e2e/more-tools.spec.ts` |
+| I07 | Image | Photo details | Done after launch preparation, `apps/web/e2e/even-more-tools.spec.ts` |
+| I08 | Image | Adjust colours | Done after launch preparation, `apps/web/e2e/even-more-tools.spec.ts` |
+| F06 | Files | Split a file | Done after launch preparation, `apps/web/e2e/even-more-tools.spec.ts` |
+| F07 | Files | Join files | Done after launch preparation, `apps/web/e2e/even-more-tools.spec.ts` |
+| D08 | Developer | Text hash | Done after launch preparation, `apps/web/e2e/even-more-tools.spec.ts` |
+| G07 | Design | CSS gradient | Done after launch preparation, `apps/web/e2e/even-more-tools.spec.ts` |
 
 Done does not include the checks that need people: real phones, a screen reader and a native Arabic reviewer.

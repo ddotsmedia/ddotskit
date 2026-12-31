@@ -1,18 +1,18 @@
 "use client";
-import type { AddedFile } from "@ddotskit/tools/runtime";
+import type { AddedFile, Workflow } from "@ddotskit/tools/runtime";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { ChooseFiles, DropAnywhere } from "../components/choose-files.tsx";
 import { useLanguage } from "../components/language.tsx";
 import type { Slug } from "../components/tool-cards.ts";
 import { useStarted } from "../components/use-started.ts";
 import { rememberTool, toggleFavourite, useShortcuts } from "../storage/shortcuts.ts";
-import { ContinueWith } from "./continue-with.tsx";
 import { loadSamples } from "./files.ts";
 import { openFromAddress, openRecipes } from "./open-recipe.ts";
 import { opens } from "./opens.ts";
 import { PasteText } from "./paste-text.tsx";
 import { Problems } from "./problems.tsx";
 import { Results } from "./results.tsx";
+import dynamic from "next/dynamic";
 import { canProcessFiles, openSession } from "./session.ts";
 import { SaveRecipe } from "./settings/save-recipe.tsx";
 import { SourceList } from "./source-list.tsx";
@@ -22,10 +22,25 @@ import type { Shown } from "./ui.ts";
 
 const never = () => () => undefined;
 
+const loadContinueWith = () => import("./continue-with.tsx");
+const ContinueWith = dynamic(() => loadContinueWith().then((part) => part.ContinueWith), { ssr: false });
+
+export interface WorkspaceProps {
+  slug: Slug;
+}
+
+/** The pages of one studio. */
+export function familyWorkspace(tools: readonly unknown[]) {
+  const bySlug = new Map((tools as Workflow[]).map((tool) => [tool.slug, tool]));
+  return function FamilyWorkspace({ slug }: WorkspaceProps) {
+    return <Workspace slug={slug} workflow={bySlug.get(slug)!} />;
+  };
+}
+
 /** The page of every tool. What differs between tools is in `tool-uis.ts`. */
-export function Workspace({ slug }: { slug: Slug }) {
+function Workspace({ slug, workflow }: WorkspaceProps & { workflow: Workflow }) {
   const { t, say } = useLanguage();
-  const [{ session, subscribe }] = useState(() => openSession(slug));
+  const [{ session, subscribe }] = useState(() => openSession(workflow));
   const state = useSyncExternalStore(subscribe, session.getSnapshot, session.getSnapshot);
   const getRecipe = useCallback(() => openRecipes.get(slug), [slug]);
   const recipe = useSyncExternalStore(openRecipes.subscribe, getRecipe, () => undefined);
@@ -81,6 +96,9 @@ export function Workspace({ slug }: { slug: Slug }) {
 
   // A failure here changes nothing. The part is asked for again when it is needed.
   useEffect(() => void ui.load?.().catch(() => undefined), [ui]);
+  // Fetched as soon as files are open, so that nothing on the results page moves under the person's finger.
+  const hasFiles = state.sources.length > 0;
+  useEffect(() => void (hasFiles && loadContinueWith().catch(() => undefined)), [hasFiles]);
 
   const add = useCallback(
     (files: AddedFile[]) => {

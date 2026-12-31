@@ -1,3 +1,4 @@
+export { gradientCss, gradientKinds, gradientTool, mostStops, type GradientSettings } from "./gradient.ts";
 export { contrastText, hslText, parseColour, rgbText, toOklch } from "@ddotskit/codecs/colour";
 export { checkContrast, contrastRules, contrastTool, type ContrastSettings } from "./contrast.ts";
 export { faviconTool, headText, maskablePadding, type FaviconSettings } from "./favicon.ts";

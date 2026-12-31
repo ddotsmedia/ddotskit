@@ -1,10 +1,10 @@
 "use client";
 import { textCodes, type EncodeSettings } from "@ddotskit/tools/data";
 import { qrLevels, type QrSettings } from "@ddotskit/tools/design";
-import { checksumKinds, type ChecksumSettings } from "@ddotskit/tools/files";
+import { checksumKinds, splitRange, type ChecksumSettings, type SplitFileSettings } from "@ddotskit/tools/files";
 import { useLanguage } from "../../components/language.tsx";
 import type { PanelProps } from "../ui.ts";
-import { Choice, ColourField, Segments, Slider } from "./fields.tsx";
+import { Choice, ColourField, NumberField, Segments, Slider } from "./fields.tsx";
 
 export function EncodePanel({ session, state: { settings } }: PanelProps<EncodeSettings>) {
   const { t } = useLanguage();
@@ -39,5 +39,15 @@ export function ChecksumPanel({ session, state: { settings } }: PanelProps<Check
       <Choice label={t.checksums.algorithm} value={settings.algorithm} options={checksumKinds.map((value) => ({ value, label: value }))} onChange={(algorithm) => session.change({ algorithm })} />
       <p className="hint">{settings.algorithm === "SHA-1" ? t.checksums.weak : t.checksums.algorithmHint}</p>
     </div>
+  );
+}
+
+export function SplitFilePanel({ session, state: { settings } }: PanelProps<SplitFileSettings>) {
+  const { t, say } = useLanguage();
+  return (
+    <>
+      <NumberField heading label={t.parts.size} hint={t.parts.sizeHint} value={settings.size} error={say(t.parts.sizeError, splitRange)} onCommit={(size) => size !== null && session.change({ size })} />
+      <Segments title={t.parts.unit} ltr options={[{ value: "KB", label: "KB" }, { value: "MB", label: "MB" }]} value={settings.unit} onChange={(unit) => session.change({ unit })} />
+    </>
   );
 }

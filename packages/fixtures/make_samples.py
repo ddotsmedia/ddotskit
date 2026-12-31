@@ -33,6 +33,13 @@ noon = dunes((2400, 1600), ((70, 140, 200), (220, 235, 240)), (222, 190, 140), 2
 dawn.save(root / "dunes-dawn.jpg", quality=86)
 noon.save(root / "dunes-noon.jpg", quality=86)
 
+told = Image.Exif()
+told.update({0x010F: "Dots", 0x0110: "Camera 7", 0x0131: "Dots 1.0", 0x013B: "Sample Person"})
+told.get_ifd(0x8769).update({0x9003: "2026:01:15 17:42:00", 0xA431: "SN-0042", 0xA434: "35 mm"})
+# Somewhere in the dunes, away from any address.
+told.get_ifd(0x8825).update({1: "N", 2: (24.0, 50.0, 0.0), 3: "E", 4: (55.0, 40.0, 0.0)})
+dunes((1600, 1000), ((92, 70, 130), (252, 170, 120)), (214, 140, 100), 3).save(root / "photo-with-details.jpg", quality=84, exif=told)
+
 mark = Image.new("RGBA", (900, 900), (0, 0, 0, 0))
 draw = ImageDraw.Draw(mark)
 for x, r in ((190, 60), (390, 95), (660, 140)):
@@ -44,6 +51,8 @@ prices = "item,price\n" + "".join(f"Lamp {n},{40 + n * 7}\n" for n in range(1, 6
 (root / "opening-hours.txt").write_text(notes)
 (root / "opening-hours-copy.txt").write_text(notes)
 (root / "prices.csv").write_text(prices)
+(root / "prices.csv.001").write_text(prices[:400])
+(root / "prices.csv.002").write_text(prices[400:])
 
 with zipfile.ZipFile(root / "sample.zip", "w", zipfile.ZIP_DEFLATED) as archive:
     for name, content in (("shop/opening-hours.txt", notes.encode()), ("shop/prices.csv", prices.encode()), ("shop/pictures/dunes-dawn.jpg", (root / "dunes-dawn.jpg").read_bytes()), ("read-me.txt", b"These files are samples made for DdotsKit.\n")):

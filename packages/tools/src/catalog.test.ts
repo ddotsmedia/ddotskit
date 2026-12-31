@@ -3,6 +3,10 @@ import { describe, expect, it } from "vitest";
 import { toolIds, tools } from "./catalog.ts";
 import { agrees, checksumLines, checksumOf, checksumTool, newNames, readExpected, renameTool, sameContent, duplicatesTool, createZipTool, extractZipTool } from "./files/index.ts";
 import { compressTool, convertTool, cropArea, cropTool, dragArea, largestArea, resizedTo, resizeTool, toShares, turnTool, watermarkTool } from "./image/index.ts";
+import { hashText } from "./data/index.ts";
+import { gradientCss, gradientTool } from "./design/index.ts";
+import { groupParts, joinFilesTool, splitFileTool } from "./files/index.ts";
+import { adjustTool, photoDetailsTool } from "./image/index.ts";
 import type { ReadySource } from "./runtime/workflow.ts";
 
 const file = (path: string, more: Partial<ReadySource> = {}): ReadySource => ({ id: path, path, type: "text/plain", bytes: 10, modified: new Date(2026, 0, 5).getTime(), ...more });
@@ -157,4 +161,52 @@ describe("checksums", () => {
     expect(checksumLines([{ path: "x/a.txt", fingerprint: a }, { path: "b.txt", fingerprint: b }])).toBe(`${a}  x/a.txt\n${b}  b.txt\n`);
     expect(checksumTool.plan([file("a.txt", { fingerprint: a })], checksumTool.defaults, {}).outputs[0]).toMatchObject({ name: "SHA256SUMS.txt" });
   });
+});
+
+describe("split and join", () => {
+  it("cuts a file into parts that cover it exactly", () => {
+    const { outputs, problems } = splitFileTool.plan([file("a/film.mp4", { bytes: 2500 }), file("small", { bytes: 1000 }), file("huge", { bytes: 1_000_000 })], { size: 1, unit: "KB" }, {});
+    expect(outputs.map(({ name, task }) => [name, task])).toEqual([
+      ["a/film.mp4.001", { kind: "part", from: 0, to: 1000 }],
+      ["a/film.mp4.002", { kind: "part", from: 1000, to: 2000 }],
+      ["a/film.mp4.003", { kind: "part", from: 2000, to: 2500 }],
+    ]);
+    expect(problems).toEqual([{ sourceId: "huge", reason: "too-many-parts" }]);
+  });
+  it("joins parts by number and refuses gaps, repeats and other files", () => {
+    const parts = ["b.zip.002", "a.pdf.002", "b.zip.001", "c.txt.001", "c.txt.003", "notes.txt", "x.000"].map((name) => file(name));
+    const { outputs, problems } = joinFilesTool.plan(parts, {}, {});
+    expect(outputs.map(({ name, inputs, bytes, type }) => [name, inputs, bytes, type])).toEqual([["b.zip", ["b.zip.001", "b.zip.002"], 20, "application/zip"]]);
+    expect(problems).toEqual([
+      { sourceId: "notes.txt", reason: "not-a-part" }, { sourceId: "x.000", reason: "not-a-part" },
+      { sourceId: "a.pdf.002", reason: "missing-part" }, { sourceId: "c.txt.001", reason: "missing-part" },
+    ]);
+    expect(groupParts([file("a.001"), file("a.001", { id: "again" })]).groups[0]!.repeated).toEqual([1]);
+  });
+});
+
+describe("photo details and colours", () => {
+  it("makes copies only of pictures that tell something", () => {
+    const [told, plain] = [picture("a.jpg", 10, 5), picture("b.jpg", 10, 5)];
+    const { outputs } = photoDetailsTool.plan([{ ...told, notes: { blocks: [{ name: "exif", bytes: 9 }] } }, { ...plain, notes: { blocks: [] } }], {}, {});
+    expect(outputs.map(({ name }) => name)).toEqual(["a.jpg"]);
+  });
+  it("makes nothing while every slider is at zero", () => {
+    const plain = { ...adjustTool.defaults, brightness: 0, contrast: 0, saturation: 0 };
+    expect(adjustTool.plan([picture("a.jpg", 10, 5)], plain, {}).outputs).toEqual([]);
+    expect(adjustTool.plan([picture("a.jpg", 10, 5)], { ...plain, warmth: 1 }, {}).outputs).toHaveLength(1);
+  });
+});
+
+it("hashes and signs text like the published examples", async () => {
+  expect(await hashText("abc", "SHA-256", "hex")).toBe("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+  expect(await hashText("what do ya want for nothing?", "SHA-256", "hex", "Jefe")).toBe("5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843");
+  expect(await hashText("", "SHA-1", "base64")).toBe("2jmj7l5rSw0yVb/vlWAYkK/YBwk=");
+});
+
+it("writes gradients with their colours in order, and refuses lists that do not match", () => {
+  const settings = { ...gradientTool.defaults, colours: ["#ffffff", "#000000"], places: [80, 10] };
+  expect(gradientCss(settings)).toEqual(["linear-gradient(120deg, #000000 10%, #ffffff 80%)", "linear-gradient(120deg in oklab, #000000 10%, #ffffff 80%)"]);
+  expect(gradientCss({ ...settings, kind: "radial", even: false })).toEqual(["radial-gradient(circle, #000000 10%, #ffffff 80%)"]);
+  expect(gradientTool.settingsSchema.safeParse({ ...settings, places: [1] }).success).toBe(false);
 });

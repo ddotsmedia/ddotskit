@@ -63,7 +63,7 @@ export function QrView({ session, state: { settings, edits } }: PanelProps<QrSet
   const url = useObjectUrl(svg);
   const change = (next: Partial<QrContent>) => session.edit({ qr: { ...content, ...next } });
   const changeWifi = (next: Partial<QrContent["wifi"]>) => change({ wifi: { ...wifi, ...next } });
-  const field = { spellCheck: false, autoCapitalize: "off", autoComplete: "off", disabled: !started } as const;
+  const field = { spellCheck: false, autoCapitalize: "off", autoComplete: "off" } as const;
   const warnings = squares ? qrWarnings(settings) : [];
 
   function savePicture() {
@@ -84,25 +84,28 @@ export function QrView({ session, state: { settings, edits } }: PanelProps<QrSet
   return (
     <div className="qr">
       <section className="listing panel">
-        <Segments title={t.qr.kind} options={[{ value: "text", label: t.qr.text }, { value: "wifi", label: "Wi-Fi" }]} value={content.kind} onChange={(kind) => change({ kind })} />
-        {content.kind === "text" ? (
-          <div className="field">
-            <label htmlFor={id}>{t.qr.textLabel}</label>
-            <textarea id={id} rows={5} dir="auto" {...field} value={content.text} onChange={(event) => change({ text: event.target.value })} />
-          </div>
-        ) : (
-          <>
-            <div className="field"><label htmlFor={`${id}-name`}>{t.qr.network}</label><input id={`${id}-name`} type="text" dir="auto" {...field} value={wifi.name} onChange={(event) => changeWifi({ name: event.target.value })} /></div>
-            <Segments title={t.qr.security} options={[{ value: "WPA", label: "WPA" }, { value: "WEP", label: "WEP" }, { value: "nopass", label: t.qr.open }]} value={wifi.security} onChange={(security) => changeWifi({ security })} />
-            {wifi.security !== "nopass" && (
-              <>
-                <div className="field"><label htmlFor={`${id}-password`}>{t.qr.password}</label><input id={`${id}-password`} type={visible ? "text" : "password"} dir="ltr" {...field} value={wifi.password} onChange={(event) => changeWifi({ password: event.target.value })} /></div>
-                <Tick label={t.protect.show} checked={visible} onChange={setVisible} />
-              </>
-            )}
-            <Tick label={t.qr.hidden} checked={wifi.hidden} onChange={(hidden) => changeWifi({ hidden })} />
-          </>
-        )}
+        {/* What is chosen before the page has started would be lost. */}
+        <fieldset disabled={!started}>
+          <Segments title={t.qr.kind} options={[{ value: "text", label: t.qr.text }, { value: "wifi", label: "Wi-Fi" }]} value={content.kind} onChange={(kind) => change({ kind })} />
+          {content.kind === "text" ? (
+            <div className="field">
+              <label htmlFor={id}>{t.qr.textLabel}</label>
+              <textarea id={id} rows={5} dir="auto" {...field} value={content.text} onChange={(event) => change({ text: event.target.value })} />
+            </div>
+          ) : (
+            <>
+              <div className="field"><label htmlFor={`${id}-name`}>{t.qr.network}</label><input id={`${id}-name`} type="text" dir="auto" {...field} value={wifi.name} onChange={(event) => changeWifi({ name: event.target.value })} /></div>
+              <Segments title={t.qr.security} options={[{ value: "WPA", label: "WPA" }, { value: "WEP", label: "WEP" }, { value: "nopass", label: t.qr.open }]} value={wifi.security} onChange={(security) => changeWifi({ security })} />
+              {wifi.security !== "nopass" && (
+                <>
+                  <div className="field"><label htmlFor={`${id}-password`}>{t.qr.password}</label><input id={`${id}-password`} type={visible ? "text" : "password"} dir="ltr" {...field} value={wifi.password} onChange={(event) => changeWifi({ password: event.target.value })} /></div>
+                  <Tick label={t.protect.show} checked={visible} onChange={setVisible} />
+                </>
+              )}
+              <Tick label={t.qr.hidden} checked={wifi.hidden} onChange={(hidden) => changeWifi({ hidden })} />
+            </>
+          )}
+        </fieldset>
         <p className="hint">{t.qr.permanent}</p>
       </section>
       <section className="listing panel qr-result" aria-labelledby={`${id}-code`}>

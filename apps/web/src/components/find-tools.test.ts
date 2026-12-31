@@ -18,6 +18,10 @@ describe("findTools", () => {
     ]);
     expect(["واي فاي", "دمج جداول", "تشفير"].map((query) => first(query, ar))).toEqual(["qr-code", "join-tables", "protect-pdf"]);
   });
+  it("finds the newest tools by what people call them", () => {
+    expect(["exif", "gps", "black and white", "brightness", "hmac", "gradient", "001"].map((query) => first(query))).toEqual(["photo-details", "photo-details", "adjust-images", "adjust-images", "hash-text", "css-gradient", "join-files"]);
+    expect(["sha256", "merge csv", "unzip"].map((query) => first(query))).toEqual(["file-checksums", "join-tables", "extract-zip"]);
+  });
   it("understands a whole request", () => {
     expect(findTools(toolCards, en.tools, "make a photo smaller").slice(0, 2).map(({ slug }) => slug).sort()).toEqual(["compress-images", "resize-images"]);
   });

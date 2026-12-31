@@ -21,7 +21,9 @@ const byExtension: Record<string, string> = {
   ".webmanifest": "application/manifest+json",
 };
 
-/** Windows reports ZIP and CSV files under types of its own, so the extension comes first. */
-export const typeFor = (name: string, reported = "") => byExtension[extensionOf(name).toLowerCase()] ?? (reported || "application/octet-stream");
+const isPart = (extension: string) => /^\.\d{3}$/.test(extension);
+
+/** Windows reports ZIP and CSV files under types of its own, so the extension comes first. Numbered parts are plain bytes, whatever an installed program calls them. */
+export const typeFor = (name: string, reported = "") => (isPart(extensionOf(name)) ? "application/octet-stream" : undefined) ?? byExtension[extensionOf(name).toLowerCase()] ?? (reported || "application/octet-stream");
 
 export const accepts = (patterns: readonly string[], type: string) => patterns.some((pattern) => typeMatches(pattern, type));
