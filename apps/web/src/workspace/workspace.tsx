@@ -22,7 +22,8 @@ import type { Shown } from "./ui.ts";
 
 const never = () => () => undefined;
 
-const ContinueWith = dynamic(() => import("./continue-with.tsx").then((part) => part.ContinueWith), { ssr: false });
+const loadContinueWith = () => import("./continue-with.tsx");
+const ContinueWith = dynamic(() => loadContinueWith().then((part) => part.ContinueWith), { ssr: false });
 
 export interface WorkspaceProps {
   slug: Slug;
@@ -95,6 +96,9 @@ function Workspace({ slug, workflow }: WorkspaceProps & { workflow: Workflow }) 
 
   // A failure here changes nothing. The part is asked for again when it is needed.
   useEffect(() => void ui.load?.().catch(() => undefined), [ui]);
+  // Fetched as soon as files are open, so that nothing on the results page moves under the person's finger.
+  const hasFiles = state.sources.length > 0;
+  useEffect(() => void (hasFiles && loadContinueWith().catch(() => undefined)), [hasFiles]);
 
   const add = useCallback(
     (files: AddedFile[]) => {
