@@ -209,7 +209,8 @@ test("columns can be left out and moved, and the order is kept as CSV", async ({
   await open(page, "choose-columns");
   await add(page, [file("people.csv", "id,name,city\n001,Layla,Dubai\n002,Tom,Ajman\n")]);
   await page.getByLabel("name", { exact: true }).uncheck();
-  await button(page, "Move city up").click();
+  // With the keyboard, because Safari does not focus buttons that are clicked.
+  await button(page, "Move city up").press("Enter");
   await expect(button(page, "Move city up")).toBeFocused();
   await choose(page, "CSV");
   await makeFiles(page);
