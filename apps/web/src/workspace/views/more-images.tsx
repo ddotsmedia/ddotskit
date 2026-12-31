@@ -1,7 +1,7 @@
 "use client";
-import { drawMark, turningOf, type TurnSettings, type WatermarkSettings } from "@ddotskit/tools/image";
+import { adjustPixels, drawMark, turningOf, type AdjustSettings, type TurnSettings, type WatermarkSettings } from "@ddotskit/tools/image";
 import type { Source } from "@ddotskit/tools/runtime";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useDeferredValue, useEffect, useRef, useState } from "react";
 import { useLanguage } from "../../components/language.tsx";
 import type { PanelProps } from "../ui.ts";
 import { useObjectUrl } from "../use-object-url.ts";
@@ -55,41 +55,72 @@ function TurnCard({ source, turning: { turn, flipX, flipY }, disabled, onTurn }:
 
 const previewSide = 1400;
 
-export function WatermarkView(props: PanelProps<WatermarkSettings>) {
-  const { state, shown: { source } } = props;
-  const { t, say } = useLanguage();
+type Draw = (drawing: CanvasRenderingContext2D, width: number, height: number) => void;
+
+/** Shows the chosen picture on a canvas. `draw` is the code that also makes the finished picture. */
+function Preview({ source, label, draw }: { source: Source; label: string; draw: Draw }) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const url = useObjectUrl(source?.file);
+  const url = useObjectUrl(source.file);
   const [picture, setPicture] = useState<HTMLImageElement>();
   useEffect(() => {
     if (!url) return;
     let wanted = true;
-    const image = new Image();
-    image.src = url;
-    image.decode().then(() => wanted && setPicture(image), () => undefined);
+    const loading = new Image();
+    loading.src = url;
+    loading.decode().then(() => wanted && setPicture(loading), () => undefined);
     return () => void (wanted = false);
   }, [url]);
-  const { settings } = state;
-  const image = source?.facts?.image;
+  const image = source.facts!.image!;
   useEffect(() => {
-    if (!picture || !image || !canvas.current || picture.src !== url) return;
+    if (!picture || !canvas.current || picture.src !== url) return;
     const scale = Math.min(1, previewSide / Math.max(image.width, image.height));
     const [width, height] = [Math.max(1, Math.round(image.width * scale)), Math.max(1, Math.round(image.height * scale))];
     canvas.current.width = width;
     canvas.current.height = height;
-    const drawing = canvas.current.getContext("2d")!;
+    const drawing = canvas.current.getContext("2d", { willReadFrequently: true })!;
     drawing.drawImage(picture, 0, 0, width, height);
-    // The same code draws the finished picture, so this shows exactly what the person gets.
-    drawMark(drawing, width, height, settings);
-  }, [picture, image, settings, url]);
+    draw(drawing, width, height);
+  }, [picture, image, draw, url]);
+  return (
+    <figure className="marked">
+      <canvas ref={canvas} role="img" aria-label={label} />
+      <figcaption className="hint"><bdi>{source.path}</bdi> <bdi dir="ltr">{image.width} × {image.height}</bdi></figcaption>
+    </figure>
+  );
+}
+
+export function WatermarkView(props: PanelProps<WatermarkSettings>) {
+  const { state: { settings }, shown: { source } } = props;
+  const { t, say } = useLanguage();
+  const draw = useCallback<Draw>((drawing, width, height) => drawMark(drawing, width, height, settings), [settings]);
   return (
     <>
       <Dots {...(props as unknown as PanelProps<unknown>)} />
-      {source && image && (
-        <figure className="marked">
-          <canvas ref={canvas} role="img" aria-label={say(t.watermark.preview, { file: source.path, text: settings.text })} />
-          <figcaption className="hint"><bdi>{source.path}</bdi> <bdi dir="ltr">{image.width} × {image.height}</bdi></figcaption>
-        </figure>
+      {source?.facts?.image && <Preview source={source} draw={draw} label={say(t.watermark.preview, { file: source.path, text: settings.text })} />}
+    </>
+  );
+}
+
+export function AdjustView(props: PanelProps<AdjustSettings>) {
+  const { state: { settings }, shown: { source } } = props;
+  const { t, say } = useLanguage();
+  const [before, setBefore] = useState(false);
+  // Moving a slider stays smooth, because the picture may follow a little later.
+  const wanted = useDeferredValue(settings);
+  const draw = useCallback<Draw>((drawing, width, height) => {
+    if (before) return;
+    const pixels = drawing.getImageData(0, 0, width, height);
+    adjustPixels(pixels.data, wanted);
+    drawing.putImageData(pixels, 0, 0);
+  }, [wanted, before]);
+  return (
+    <>
+      <Dots {...(props as unknown as PanelProps<unknown>)} />
+      {source?.facts?.image && (
+        <>
+          <Preview source={source} draw={draw} label={say(before ? t.adjust.original : t.adjust.preview, { file: source.path })} />
+          <button type="button" className="more" aria-pressed={before} onClick={() => setBefore(!before)}>{t.adjust.before}</button>
+        </>
       )}
     </>
   );

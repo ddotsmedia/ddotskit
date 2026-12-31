@@ -1,5 +1,7 @@
+import { adjustPixels, type Adjustment } from "@ddotskit/codecs/adjust";
 import { writeIco, readIco } from "@ddotskit/codecs/ico";
 import { addMark, crop, encode, encodeWithin, fillBackground, placeIn, resize, turned as turnPicture } from "@ddotskit/codecs/image";
+import { readMetadata, withoutMetadata } from "@ddotskit/codecs/metadata";
 import { findPalette } from "@ddotskit/codecs/palette";
 import { probeImage } from "@ddotskit/codecs/probe";
 import { ArchiveError, extractEntry, readArchive, verifyZip, writeZip } from "@ddotskit/codecs/zip";
@@ -24,6 +26,16 @@ async function inspect({ input: { file }, inspection, limits, options }: Extract
     case "image": {
       const image = await probeFile(file);
       return image ? { image } : "damaged";
+    }
+    case "notes": {
+      const image = await probeFile(file);
+      if (!image) return "damaged";
+      try {
+        return { image, notes: readMetadata(new Uint8Array(await file.arrayBuffer()), image.type) };
+      } catch (error) {
+        if (error instanceof RangeError) return "damaged";
+        throw error;
+      }
     }
     case "palette": {
       const image = await probeFile(file);
@@ -70,10 +82,11 @@ async function verify(content: Blob, type: string, width: number, height: number
   }
 }
 
-async function makeImage(bitmap: ImageBitmap, { area, turned, mark, width, height, format, quality, background, limit }: ImageTask): Promise<Result> {
+async function makeImage(bitmap: ImageBitmap, { area, turned, adjusted, mark, width, height, format, quality, background, limit }: ImageTask): Promise<Result> {
   const part = area ? crop(bitmap, area) : turned && turnPicture(bitmap, turned);
   const canvas = part && part.width === width && part.height === height ? part : resize(part ?? bitmap, width, height);
   if (format === "image/jpeg") fillBackground(canvas, background);
+  if (adjusted) adjust(canvas, adjusted);
   if (mark) addMark(canvas, mark);
   let result: Result;
   if (limit) {
@@ -86,6 +99,32 @@ async function makeImage(bitmap: ImageBitmap, { area, turned, mark, width, heigh
   for (const used of [canvas, part]) if (used) used.width = used.height = 0;
   await verify(result.content, format, result.width!, result.height!);
   return result;
+}
+
+/** Works in bands, because the pixels of a large photograph take several hundred megabytes at once. */
+function adjust(canvas: OffscreenCanvas, adjustment: Adjustment): void {
+  const drawing = canvas.getContext("2d")!;
+  const band = Math.max(1, Math.floor(4_000_000 / canvas.width));
+  for (let y = 0; y < canvas.height; y += band) {
+    const pixels = drawing.getImageData(0, y, canvas.width, Math.min(band, canvas.height - y));
+    adjustPixels(pixels.data, adjustment);
+    drawing.putImageData(pixels, 0, y);
+  }
+}
+
+async function cleaned(file: File, format: ImageTask["format"]): Promise<Result> {
+  const content = withoutMetadata(new Uint8Array(await file.arrayBuffer()), format);
+  const bytes = new Uint8Array(await content.arrayBuffer());
+  const image = probeImage(bytes);
+  if (image?.type !== format || readMetadata(bytes, format).blocks.length > 0) throw new Refusal("verification");
+  const reopened = await createImageBitmap(content).catch(() => {
+    throw new Refusal("verification");
+  });
+  // Browsers differ in whether they turn a PNG or WebP that carries a turn, so the sides may be the other way round.
+  const [long, short] = [Math.max(reopened.width, reopened.height), Math.min(reopened.width, reopened.height)];
+  reopened.close();
+  if (long !== Math.max(image.width, image.height) || short !== Math.min(image.width, image.height)) throw new Refusal("verification");
+  return { content, width: image.width, height: image.height };
 }
 
 async function makeIcon(bitmap: ImageBitmap, { sizes, padding, fill, format }: Extract<Task, { kind: "icon" }>): Promise<Result> {
@@ -121,6 +160,16 @@ async function make({ inputs, tasks }: Extract<WorkerRequest, { type: "make" }>)
           throw new Refusal("decode");
         });
         send({ type: "output", id, result: await (task.kind === "icon" ? makeIcon(bitmap, task) : makeImage(bitmap, task)) });
+        continue;
+      }
+      if (task.kind === "without-notes") {
+        send({ type: "output", id, result: await cleaned(file, task.format) });
+        continue;
+      }
+      if (task.kind === "part" || task.kind === "joined") {
+        const [content, bytes] = task.kind === "part" ? [file.slice(task.from, task.to), task.to - task.from] : [new Blob(inputs.map((input) => input.file)), task.bytes];
+        if (content.size !== bytes) throw new Refusal("verification");
+        send({ type: "output", id, result: { content } });
         continue;
       }
       if (task.kind !== "entry") throw new Refusal("process");

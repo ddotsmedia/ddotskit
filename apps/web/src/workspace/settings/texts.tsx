@@ -1,5 +1,5 @@
 "use client";
-import type { CompareTextSettings } from "@ddotskit/tools/data";
+import type { CompareTextSettings, HashSettings } from "@ddotskit/tools/data";
 import { isScaleName, scaleFormats, type ScaleSettings } from "@ddotskit/tools/design";
 import { useLanguage } from "../../components/language.tsx";
 import type { PanelProps } from "../ui.ts";
@@ -30,4 +30,9 @@ export function ScalePanel({ session, state: { settings } }: PanelProps<ScaleSet
       <Segments title={t.scale.format} ltr options={scaleFormats.map((value) => ({ value, label: names[value] }))} value={settings.format} onChange={(format) => session.change({ format })} />
     </>
   );
+}
+
+export function HashPanel({ session, state: { settings } }: PanelProps<HashSettings>) {
+  const { t } = useLanguage();
+  return <Segments title={t.hash.form} ltr options={[{ value: "hex", label: "Hex" }, { value: "base64", label: "Base64" }]} value={settings.form} onChange={(form) => session.change({ form })} />;
 }

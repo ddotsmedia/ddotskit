@@ -7,7 +7,7 @@ import type { Opens } from "./opens.ts";
 import { useShownItems } from "./views/file-bar.tsx";
 
 /** The same reason reads differently for a picture, a ZIP, a PDF and a table. */
-const families = { photographs: "photographs", files: "photographs", archives: "archives", pdfs: "pdfs", onePdf: "pdfs", csv: "csv", workbooks: "workbooks", tables: "tables", twoTables: "tables", json: "json", jsonAndSchema: "json", twoJson: "json", onePicture: "photographs" } as const satisfies Record<Opens, string>;
+const families = { photographs: "photographs", files: "files", archives: "archives", pdfs: "pdfs", onePdf: "pdfs", csv: "csv", workbooks: "workbooks", tables: "tables", twoTables: "tables", json: "json", jsonAndSchema: "json", twoJson: "json", onePicture: "photographs" } as const satisfies Record<Opens, string>;
 
 export function Problems({ session, state, accept, opens }: { session: Session<unknown>; state: Snapshot<unknown>; accept: string | undefined; opens: Opens }) {
   const { t, say, bytes } = useLanguage();

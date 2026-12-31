@@ -423,6 +423,21 @@ textarea { width: 100%; padding: 12px 14px; color: var(--ink); background: var(-
 .hashes strong { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .hashes small { color: var(--ink-soft); font-size: 14px; }
 .hashes code { padding: 10px 14px; border-radius: var(--radius-control); background: var(--canvas); font: 14px/1.6 var(--font-code); overflow-wrap: anywhere; text-align: left; }
+.details { display: grid; gap: 14px; }
+.details li { display: grid; grid-template-columns: 132px minmax(0, 1fr); gap: 20px; padding-block-start: 16px; border-block-start: 1px solid var(--line); }
+.details li > div { display: grid; gap: 12px; align-content: start; }
+.details .turn-frame { overflow: hidden; border-radius: var(--radius-control); background: var(--canvas); }
+.details-name { display: flex; gap: 12px; align-items: center; justify-content: space-between; }
+.details dd button { margin-inline-start: 10px; }
+.details h2 { font-size: 17px; overflow-wrap: anywhere; }
+.details dl { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(190px, 100%), 1fr)); gap: 12px 20px; margin: 0; }
+.details dt { color: var(--ink-soft); font-size: 14px; }
+.details dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.details [data-place] { grid-column: 1 / -1; padding: 10px 14px; border-inline-start: 4px solid var(--dot-failed); border-radius: var(--radius-control); background: var(--canvas); }
+@media (max-width: 700px) { .details li { grid-template-columns: 72px minmax(0, 1fr); gap: 14px; } }
+.gradient { min-height: min(46vh, 420px); border-radius: var(--radius-panel); box-shadow: inset 0 0 0 1px var(--line); }
+.stop { display: grid; gap: 12px; padding-block-end: 16px; border-block-end: 1px solid var(--line); }
+.stop button.quiet { justify-self: start; }
 .hashes .row { gap: 8px 18px; align-items: center; }
 .mark-none { display: inline-block; flex: none; width: 13px; height: 13px; border: 2px solid var(--control); border-radius: 50%; }
 

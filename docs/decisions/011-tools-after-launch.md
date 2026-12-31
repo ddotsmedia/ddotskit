@@ -24,3 +24,6 @@ The owner asked for more tools. Each one has to meet the same definition of done
 - A recipe for choosing columns contains the names of those columns. The tool says so.
 - A PDF loses its PDF/A label when it is locked, because that standard does not allow passwords.
 - Each studio's plans are one download (`workspace/families`). The list of all tools is fetched only when files move on to another tool, so a page grows with its own studio and not with the whole catalogue.
+- **Clean photo copies are cut, not redrawn.** Photo details removes whole blocks from the file and leaves the picture data as it is. The only note that stays is the turn, because the picture would lie on its side without it. Unknown optional blocks go, so that a new kind of note cannot slip through.
+- **Colour changes are calculated pixel by pixel.** Safari has no canvas filters, and the preview must match the finished file.
+- **Parts use the endings .001, .002 and so on**, so the person who receives them does not need DdotsKit.

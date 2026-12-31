@@ -1,5 +1,5 @@
 "use client";
-import { markPlaces, markSizes, type MarkPlace, type TurnSettings, type WatermarkSettings } from "@ddotskit/tools/image";
+import { adjustRange, markPlaces, markSizes, plainAdjustment, type AdjustSettings, type MarkPlace, type TurnSettings, type WatermarkSettings } from "@ddotskit/tools/image";
 import { useId } from "react";
 import { useLanguage } from "../../components/language.tsx";
 import type { PanelProps } from "../ui.ts";
@@ -49,6 +49,23 @@ export function WatermarkPanel({ session, state: { settings } }: PanelProps<Wate
       <Slider label={t.watermark.size} value={settings.size} {...markSizes} onChange={(size) => session.change({ size })} />
       <Slider label={t.watermark.opacity} value={settings.opacity} text={`${settings.opacity}%`} min={5} max={100} onChange={(opacity) => session.change({ opacity })} />
       <ColourField label={t.watermark.colour} value={settings.colour} onChange={(colour) => session.change({ colour })} />
+      <QualityField value={settings.quality} hint={t.resize.qualityHint} onChange={(quality) => session.change({ quality })} />
+    </>
+  );
+}
+
+export function AdjustPanel({ session, state: { settings } }: PanelProps<AdjustSettings>) {
+  const { t } = useLanguage();
+  const signed = (value: number) => (value > 0 ? `+${value}` : `${value}`).replace("-", "−");
+  return (
+    <>
+      {(["brightness", "contrast", "saturation", "warmth"] as const).map((name) => (
+        <Slider key={name} label={t.adjust[name]} value={settings[name]} text={signed(settings[name])} {...adjustRange} onChange={(value) => session.change({ [name]: value })} />
+      ))}
+      <div className="row">
+        <button type="button" onClick={() => session.change({ ...plainAdjustment, saturation: -100, contrast: 10 })}>{t.adjust.grey}</button>
+        <button type="button" onClick={() => session.change(plainAdjustment)}>{t.adjust.plain}</button>
+      </div>
       <QualityField value={settings.quality} hint={t.resize.qualityHint} onChange={(quality) => session.change({ quality })} />
     </>
   );

@@ -85,6 +85,17 @@ const CompareTextView = part(dynamic(() => import("./views/texts.tsx").then((par
 const TokenView = part(dynamic(() => import("./views/texts.tsx").then((part) => part.TokenView)));
 const ScaleView = part(dynamic(() => import("./views/scale.tsx").then((part) => part.ScaleView)));
 
+const DetailsView = part(dynamic(() => import("./views/photo-details.tsx").then((part) => part.DetailsView)));
+const AdjustView = part(dynamic(() => import("./views/more-images.tsx").then((part) => part.AdjustView)));
+const AdjustPanel = part(dynamic(() => import("./settings/more-image-tools.tsx").then((part) => part.AdjustPanel)));
+const SplitFileView = part(dynamic(() => import("./views/parts.tsx").then((part) => part.SplitFileView)));
+const JoinFilesView = part(dynamic(() => import("./views/parts.tsx").then((part) => part.JoinFilesView)));
+const SplitFilePanel = part(dynamic(() => import("./settings/standalone.tsx").then((part) => part.SplitFilePanel)));
+const HashView = part(dynamic(() => import("./views/hash.tsx").then((part) => part.HashView)));
+const HashPanel = part(dynamic(() => import("./settings/texts.tsx").then((part) => part.HashPanel)));
+const GradientView = part(dynamic(() => import("./views/gradient.tsx").then((part) => part.GradientView)));
+const GradientPanel = part(dynamic(() => import("./settings/gradient.tsx").then((part) => part.GradientPanel)));
+
 const pictures = { kind: "images", opens: "photographs", samples: ["dunes-dawn.jpg", "dunes-noon.jpg", "three-dots-clear.png"] } as const;
 const files = { kind: "files", opens: "files", samples: ["opening-hours.txt", "opening-hours-copy.txt", "prices.csv", "dunes-dawn.jpg"] } as const;
 
@@ -103,11 +114,15 @@ export const toolUis: Record<Slug, ToolUi> = {
   "compress-images": toolUi({ ...pictures, View: PicturesView, load: () => import("./views/pictures.tsx"), Settings: CompressPanel, archiveName: "compressed-images.zip" }),
   "rotate-images": toolUi({ ...pictures, View: TurnView, load: () => import("./views/more-images.tsx"), Settings: TurnPanel, archiveName: "rotated-images.zip" }),
   "watermark-images": toolUi({ ...pictures, samples: ["dunes-dawn.jpg", "dunes-noon.jpg"], View: WatermarkView, load: () => import("./views/more-images.tsx"), Settings: WatermarkPanel, archiveName: "watermarked-images.zip" }),
+  "photo-details": toolUi({ kind: "documents", opens: "photographs", samples: ["photo-with-details.jpg", "three-dots-clear.png"], fixed: true, View: DetailsView, load: () => import("./views/photo-details.tsx"), archiveName: "images-without-details.zip" }),
+  "adjust-images": toolUi({ ...pictures, samples: ["dunes-dawn.jpg", "dunes-noon.jpg"], View: AdjustView, load: () => import("./views/more-images.tsx"), Settings: AdjustPanel, archiveName: "adjusted-images.zip" }),
   "rename-files": toolUi({ ...files, View: RenameView, load: () => import("./views/files.tsx"), Settings: RenamePanel, archiveName: "renamed-files.zip" }),
   "find-duplicate-files": toolUi({ ...files, View: DuplicatesView, load: () => import("./views/files.tsx"), archiveName: "files-without-duplicates.zip" }),
   "create-zip": toolUi({ ...files, View: CreateZipView, load: () => import("./views/files.tsx"), Settings: CreateZipPanel, archiveName: "files.zip", alwaysZip: true }),
   "extract-zip": toolUi({ ...files, opens: "archives", samples: ["sample.zip"], View: ExtractView, load: () => import("./views/files.tsx"), Settings: ExtractZipPanel, archiveName: "extracted-files.zip" }),
   "file-checksums": toolUi({ ...files, kind: "documents", View: ChecksumView, load: () => import("./views/checksums.tsx"), Settings: ChecksumPanel, archiveName: "checksums.zip" }),
+  "split-file": toolUi({ ...files, kind: "documents", samples: ["dunes-noon.jpg"], View: SplitFileView, load: () => import("./views/parts.tsx"), Settings: SplitFilePanel, archiveName: "parts.zip" }),
+  "join-files": toolUi({ ...files, kind: "documents", samples: ["prices.csv.002", "prices.csv.001"], fixed: true, View: JoinFilesView, load: () => import("./views/parts.tsx"), archiveName: "joined-files.zip" }),
   "merge-pdf": toolUi({ ...pdfs, View: BoardView, load: () => import("./views/pdf.tsx"), archiveName: "merged-pdf.zip" }),
   "split-pdf": toolUi({ ...pdfs, samples: ["brochure.pdf"], View: SplitView, load: () => import("./views/pdf.tsx"), Settings: SplitPanel, archiveName: "split-pdf.zip" }),
   "rotate-pdf": toolUi({ ...pdfs, samples: ["brochure.pdf"], View: BoardView, load: () => import("./views/pdf.tsx"), archiveName: "rotated-pdf.zip" }),
@@ -159,10 +174,12 @@ export const toolUis: Record<Slug, ToolUi> = {
   "encode-text": toolUi({ kind: "documents", opens: "files", samples: [], standalone: true, View: EncodeView, load: () => import("./views/standalone.tsx"), Settings: EncodePanel, archiveName: "" }),
   "compare-text": toolUi({ kind: "documents", opens: "files", samples: [], standalone: true, View: CompareTextView, load: () => import("./views/texts.tsx"), Settings: CompareTextPanel, archiveName: "" }),
   "decode-token": toolUi({ kind: "documents", opens: "files", samples: [], standalone: true, fixed: true, View: TokenView, load: () => import("./views/texts.tsx"), archiveName: "" }),
+  "hash-text": toolUi({ kind: "documents", opens: "files", samples: [], standalone: true, View: HashView, load: () => import("./views/hash.tsx"), Settings: HashPanel, archiveName: "" }),
   "image-palette": toolUi({ kind: "documents", opens: "photographs", samples: ["dunes-dawn.jpg", "three-dots-clear.png"], View: PaletteView, load: () => import("./views/design.tsx"), Settings: PalettePanel, archiveName: "palettes.zip" }),
   "contrast-checker": toolUi({ kind: "documents", opens: "files", samples: [], standalone: true, View: ContrastView, load: () => import("./views/design.tsx"), Settings: ContrastPanel, archiveName: "" }),
   "favicon-generator": toolUi({ kind: "documents", opens: "onePicture", samples: ["three-dots-clear.png"], View: FaviconView, load: () => import("./views/design.tsx"), Settings: FaviconPanel, archiveName: "favicon.zip", alwaysZip: true }),
   "social-media-images": toolUi({ ...pictures, samples: ["dunes-dawn.jpg", "dunes-noon.jpg"], View: SocialView, load: () => import("./views/design.tsx"), Settings: SocialPanel, archiveName: "social-media-images.zip" }),
   "qr-code": toolUi({ kind: "documents", opens: "files", samples: [], standalone: true, View: QrView, load: () => import("./views/standalone.tsx"), Settings: QrPanel, archiveName: "" }),
   "colour-scale": toolUi({ kind: "documents", opens: "files", samples: [], standalone: true, View: ScaleView, load: () => import("./views/scale.tsx"), Settings: ScalePanel, archiveName: "" }),
+  "css-gradient": toolUi({ kind: "documents", opens: "files", samples: [], standalone: true, View: GradientView, load: () => import("./views/gradient.tsx"), Settings: GradientPanel, archiveName: "" }),
 };

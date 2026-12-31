@@ -3,6 +3,7 @@ import math
 from pathlib import Path
 
 from PIL import Image, ImageDraw
+from PIL.PngImagePlugin import PngInfo
 
 root = Path(__file__).parent / "images"
 (root / "pack/again").mkdir(parents=True, exist_ok=True)
@@ -51,3 +52,21 @@ good = (root / "pack/photo-01.jpg").read_bytes()
 (edge / "damaged.jpg").write_bytes(b"\xff\xd8\xff" + bytes((n * 37) % 251 for n in range(4000)))
 start = good.index(b"\xff\xda")
 (edge / "no-pixels.jpg").write_bytes(good[:start])
+
+
+def notes(turn):
+    exif = Image.Exif()
+    exif.update({0x010F: "Dots", 0x0110: "Camera 7", 0x0112: turn, 0x0131: "Dots 1.0", 0x013B: "Sample Person"})
+    exif.get_ifd(0x8769).update({0x9003: "2026:01:15 09:30:00", 0xA431: "SN-0042", 0xA434: "35 mm"})
+    exif.get_ifd(0x8825).update({1: "S", 2: (25.0, 12.0, 0.0), 3: "E", 4: (55.0, 16.0, 12.0)})
+    return exif
+
+
+told = scene(600, 400, 9)
+told.save(edge / "notes.jpg", exif=notes(6), comment=b"secret comment", xmp=b"<x:xmpmeta>Sample Person</x:xmpmeta>")
+with open(edge / "notes.jpg", "ab") as file:
+    file.write(b"after the end")
+text = PngInfo()
+text.add_text("Comment", "secret comment")
+told.save(edge / "notes.png", exif=notes(6), pnginfo=text)
+told.save(edge / "notes.webp", exif=notes(6), xmp=b"<x:xmpmeta>Sample Person</x:xmpmeta>")

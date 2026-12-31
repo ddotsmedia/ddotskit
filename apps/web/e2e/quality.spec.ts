@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { addFiles, edge, make, outcome, photographs } from "./pack.ts";
 
-const tools = ["resize-images", "crop-images", "convert-images", "compress-images", "rename-files", "find-duplicate-files", "create-zip", "extract-zip", "merge-pdf", "split-pdf", "rotate-pdf", "reorder-pdf", "csv-to-excel", "excel-to-csv", "remove-duplicate-rows", "compare-tables", "format-json", "validate-json", "compare-json", "json-to-csv", "image-palette", "contrast-checker", "favicon-generator", "social-media-images", "rotate-images", "watermark-images", "file-checksums", "images-to-pdf", "number-pdf-pages", "protect-pdf", "remove-pdf-password", "join-tables", "split-table", "choose-columns", "encode-text", "qr-code", "clean-table", "summary-table", "compare-text", "decode-token", "colour-scale"];
+const tools = ["resize-images", "crop-images", "convert-images", "compress-images", "rename-files", "find-duplicate-files", "create-zip", "extract-zip", "merge-pdf", "split-pdf", "rotate-pdf", "reorder-pdf", "csv-to-excel", "excel-to-csv", "remove-duplicate-rows", "compare-tables", "format-json", "validate-json", "compare-json", "json-to-csv", "image-palette", "contrast-checker", "favicon-generator", "social-media-images", "rotate-images", "watermark-images", "file-checksums", "images-to-pdf", "number-pdf-pages", "protect-pdf", "remove-pdf-password", "join-tables", "split-table", "choose-columns", "encode-text", "qr-code", "clean-table", "summary-table", "compare-text", "decode-token", "colour-scale", "photo-details", "adjust-images", "split-file", "join-files", "hash-text", "css-gradient"];
 const pages = ["/", "/tools/", "/website-image-pack/", ...tools.map((slug) => `/tools/${slug}/`), "/recipes/", "/privacy/", "/settings/", "/offline/"];
 
 async function expectAccessible(page: Page) {
@@ -32,7 +32,7 @@ for (const [colorScheme, prefix] of [["light", ""], ["dark", "/ar"], ["dark", ""
 }
 
 // These take no files. The tests of their pages above already see them.
-const withoutFiles = ["contrast-checker", "encode-text", "qr-code", "compare-text", "decode-token", "colour-scale"];
+const withoutFiles = ["contrast-checker", "encode-text", "qr-code", "compare-text", "decode-token", "colour-scale", "hash-text", "css-gradient"];
 for (const slug of tools.filter((slug) => !withoutFiles.includes(slug))) {
   test(`${slug} is accessible with sample files open`, async ({ page }) => {
     await page.goto(`/tools/${slug}/`);
@@ -43,6 +43,7 @@ for (const slug of tools.filter((slug) => !withoutFiles.includes(slug))) {
       await page.getByRole("button", { name: "Turn right" }).click();
     }
     if (slug === "protect-pdf") for (const label of ["Password", "The same password again"]) await page.getByLabel(label, { exact: true }).fill("dots 2026");
+    if (slug === "split-file") await page.getByRole("radio", { name: "KB" }).check();
     if (slug === "remove-pdf-password") {
       await page.getByLabel("Password for this file").fill("dots");
       await page.getByRole("button", { name: "Unlock" }).click();

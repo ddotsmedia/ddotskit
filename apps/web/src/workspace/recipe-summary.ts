@@ -1,15 +1,17 @@
 import { workflows } from "@ddotskit/tools/catalog";
-import type { CreateZipSettings, ExtractZipSettings, RenameSettings, ChecksumSettings } from "@ddotskit/tools/files";
-import type { CompressSettings, ConvertSettings, CropSettings, ResizeSettings, TurnSettings, WatermarkSettings } from "@ddotskit/tools/image";
+import type { CreateZipSettings, ExtractZipSettings, RenameSettings, ChecksumSettings, SplitFileSettings } from "@ddotskit/tools/files";
+import type { AdjustSettings, CompressSettings, ConvertSettings, CropSettings, ResizeSettings, TurnSettings, WatermarkSettings } from "@ddotskit/tools/image";
 import type { PackSettings } from "@ddotskit/tools/website-pack";
 import type { PageNumbersSettings, PicturesToPdfSettings, SplitSettings } from "@ddotskit/tools/pdf";
 import type { CompareSettings, CsvToExcelSettings, ExcelToCsvSettings, UniqueSettings, ChooseColumnsSettings, CleanSettings, JoinSettings, SummarySettings, SplitTableSettings } from "@ddotskit/tools/tables";
-import type { CompareJsonSettings, CompareTextSettings, EncodeSettings, FormatSettings, JsonToCsvSettings, ValidateSettings } from "@ddotskit/tools/data";
-import type { ContrastSettings, FaviconSettings, PaletteSettings, QrSettings, ScaleSettings, SocialSettings } from "@ddotskit/tools/design";
+import type { CompareJsonSettings, CompareTextSettings, EncodeSettings, FormatSettings, HashSettings, JsonToCsvSettings, ValidateSettings } from "@ddotskit/tools/data";
+import type { ContrastSettings, FaviconSettings, GradientSettings, PaletteSettings, QrSettings, ScaleSettings, SocialSettings } from "@ddotskit/tools/design";
 import type { Recipe } from "@ddotskit/engine";
 import type { Language } from "../components/language.tsx";
 import type { Slug } from "../components/tool-cards.ts";
 import { formatNames } from "./format-names.ts";
+
+const signed = (value: number) => (value > 0 ? `+${value}` : `${value}`).replace("-", "−");
 
 const summaries: { [slug in Slug]?: (settings: never, language: Language) => string } = {
   "website-image-pack": ({ widths, format, quality }: PackSettings, { t, say }) =>
@@ -49,6 +51,11 @@ const summaries: { [slug in Slug]?: (settings: never, language: Language) => str
   "colour-scale": ({ colour, name, format }: ScaleSettings) => `\u2066${name}, ${colour}, ${format === "tailwind" ? "Tailwind" : format.toUpperCase()}\u2069`,
   "encode-text": ({ code, direction }: EncodeSettings, { t }) => `${t.encode[direction]}, ${t.encode.codes[code]}`,
   "qr-code": ({ colour, background }: QrSettings) => `\u2066${colour} / ${background}\u2069`,
+  "adjust-images": (settings: AdjustSettings, { t }) =>
+    (["brightness", "contrast", "saturation", "warmth"] as const).filter((name) => settings[name] !== 0).map((name) => `${t.adjust[name]} \u2066${signed(settings[name])}\u2069`).join(", "),
+  "split-file": ({ size, unit }: SplitFileSettings, { bytes }) => bytes(size * (unit === "KB" ? 1000 : 1_000_000)),
+  "hash-text": ({ form }: HashSettings) => (form === "hex" ? "Hex" : "Base64"),
+  "css-gradient": ({ kind, colours }: GradientSettings, { t }) => `${t.gradient.kinds[kind]}, \u2066${colours.join(", ")}\u2069`,
   "extract-zip": ({ keepFolders }: ExtractZipSettings, { t }) => (keepFolders ? t.extract.keepFolders : t.extract.keepFoldersHint),
 };
 

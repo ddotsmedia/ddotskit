@@ -1,6 +1,8 @@
 import type { Area, Turning } from "@ddotskit/codecs/image";
 import type { ImageInfo, ImageType } from "@ddotskit/codecs/probe";
 import type { SchemaProblem } from "@ddotskit/codecs/json-schema";
+import type { Adjustment } from "@ddotskit/codecs/adjust";
+import type { Metadata } from "@ddotskit/codecs/metadata";
 import type { Mark } from "@ddotskit/codecs/mark";
 import type { PageChoice, PdfExtras, PdfFacts } from "@ddotskit/codecs/pdf";
 import type { PictureLayout } from "@ddotskit/codecs/picture-pdf";
@@ -24,6 +26,7 @@ export type Task =
       kind: "image";
       area?: Area;
       turned?: Turning;
+      adjusted?: Adjustment;
       /** Text drawn over the picture. */
       mark?: Mark;
       width: number;
@@ -45,6 +48,12 @@ export type Task =
     }
   /** Text that the plan already knows in full. */
   | { kind: "text"; text: string; type: string }
+  /** The same picture without its notes. */
+  | { kind: "without-notes"; format: ImageType }
+  /** Some bytes of a file. */
+  | { kind: "part"; from: number; to: number }
+  /** All inputs, one after the other. */
+  | { kind: "joined"; bytes: number }
   | { kind: "entry"; entry: ArchiveEntry }
   | ({ kind: "pdf"; pages: PageChoice[] } & PdfExtras)
   /** One page for each input. */
@@ -53,10 +62,11 @@ export type Task =
   | JsonTask;
 
 /** What must be known about a file before planning. */
-export type Inspection = "none" | "image" | "palette" | "content" | "archive" | "pdf" | "table" | "json";
+export type Inspection = "none" | "image" | "notes" | "palette" | "content" | "archive" | "pdf" | "table" | "json";
 
 export interface Facts {
   image?: ImageInfo;
+  notes?: Metadata;
   palette?: Swatch[];
   /** SHA-256 of the whole file, or the checksum that the tool asked for. */
   fingerprint?: string;
@@ -135,7 +145,7 @@ export interface PlannedOutput {
   task?: Task;
 }
 
-export type PlanProblem = "too-small" | "unsafe-path" | "encrypted" | "link" | "method" | "page-range" | "missing-columns" | "missing-list" | "empty" | "invalid-json" | "transparent" | "no-such-page" | "not-protected" | "too-many-values" | "clean-already" | SchemaProblem;
+export type PlanProblem = "too-small" | "unsafe-path" | "encrypted" | "link" | "method" | "page-range" | "missing-columns" | "missing-list" | "empty" | "invalid-json" | "transparent" | "no-such-page" | "not-protected" | "too-many-values" | "clean-already" | "too-many-parts" | "not-a-part" | "missing-part" | SchemaProblem;
 
 export interface Plan {
   outputs: PlannedOutput[];
