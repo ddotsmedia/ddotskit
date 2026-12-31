@@ -43,7 +43,8 @@ export async function installStudio(list: OfflineList, studio: Studio, onProgres
   await Promise.all(
     Array.from({ length: 6 }, async () => {
       for (const file of next) {
-        await cache.add(file);
+        // Asks the host again, so that a page kept by the browser cannot be older than the list.
+        await cache.add(new Request(file, { cache: "no-cache" }));
         onProgress(++done / missing.length);
       }
     }),

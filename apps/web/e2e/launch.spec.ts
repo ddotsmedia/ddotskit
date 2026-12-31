@@ -96,3 +96,18 @@ test("without a domain, search engines are asked to stay away", () => {
   expect(read("robots.txt")).toBe("User-agent: *\nDisallow: /\n");
   expect(read("index.html")).toContain('<meta name="robots" content="noindex"/>');
 });
+
+test("a studio can be downloaded after the website changed while the page was open", async ({ page }) => {
+  let outdated = true;
+  await page.route("**/offline.json", async (route) => {
+    if (!outdated) return route.continue();
+    outdated = false;
+    const list = await (await route.fetch()).json();
+    list.version = "older";
+    list.shared.files.push("/_next/static/gone.js");
+    await route.fulfill({ json: list });
+  });
+  await page.goto("/settings/");
+  await page.getByRole("button", { name: "Download Tables" }).click();
+  await expect(page.getByRole("button", { name: "Remove Tables" })).toBeVisible({ timeout: 30_000 });
+});

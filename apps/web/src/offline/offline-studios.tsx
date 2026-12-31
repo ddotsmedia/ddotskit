@@ -24,7 +24,11 @@ export function OfflineStudios({ cleared }: { cleared: number }) {
     setFailed(undefined);
     setBusy({ studio, share: 0 });
     try {
-      await task(list ?? (await readList()));
+      // The website may have been updated since this page was opened.
+      const latest = await readList().catch(() => list);
+      if (!latest) throw new Error("The list is missing");
+      setList(latest);
+      await task(latest);
     } catch {
       setFailed(studio);
     }
