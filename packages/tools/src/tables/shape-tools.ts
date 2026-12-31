@@ -1,9 +1,11 @@
 import { baseName, uniqueFileNames } from "@ddotskit/engine";
 import { z } from "zod";
 import { defineTool, type ReadySource } from "../runtime/workflow.ts";
-import { auto, columnsOf, csvTypes, emptyFiles, hasRows, limits, longColumnList, output, reading, readWith, sheetOf, tableManifest, xlsx } from "./shared.ts";
-import type { TableTask } from "./task.ts";
+import { auto, columnList, columnsOf, csvTypes, emptyFiles, hasRows, limits, longColumnList, output, reading, readWith, sheetOf, tableManifest, xlsx } from "./shared.ts";
+import { measures, type TableTask } from "./task.ts";
 
+export { amountOf, cleanTable } from "./clean.ts";
+export { measures } from "./task.ts";
 export { groupRows, joinedColumns, joinTables, pickColumns } from "./shape.ts";
 
 const formats = { format: z.enum(["xlsx", "csv"]), numbers: z.boolean() };
@@ -87,6 +89,57 @@ export const chooseColumnsTool = defineTool<ChooseColumnsSettings>({
     return {
       outputs: usable.map((source, at) => output(source, names[at]!, typeOf(format), { kind: "table", make: "columns", read: readWith(settings, edits.sheets?.[source.id]), columns, header, numbers, format })),
       problems: [...emptyFiles(sources), ...full.filter((source) => !usable.includes(source)).map(({ id }) => ({ sourceId: id, reason: "missing-columns" as const }))],
+    };
+  },
+});
+
+const cleanSchema = z.strictObject({ ...reading, header: z.boolean(), ...formats, spaces: z.boolean(), digits: z.boolean(), emptyRows: z.boolean(), emptyColumns: z.boolean(), letters: z.enum(["keep", "upper", "lower", "title"]), columns: columnList });
+export type CleanSettings = z.infer<typeof cleanSchema>;
+export const cleanRuleOf = ({ header, spaces, digits, emptyRows, emptyColumns, letters, columns }: CleanSettings) => ({ header, spaces, digits, emptyRows, emptyColumns, letters, columns: letters === "keep" ? [] : columns });
+
+export const cleanTableTool = defineTool<CleanSettings>({
+  ...common,
+  id: "T08",
+  slug: "clean-table",
+  settingsSchema: cleanSchema,
+  defaults: { ...usual, numbers: false, spaces: true, digits: true, emptyRows: true, emptyColumns: true, letters: "keep", columns: [] },
+  inspectOptions: (settings, { sheets }, id) => ({ read: readWith(settings, sheets?.[id]), clean: cleanRuleOf(settings) }),
+  plan(sources, settings, edits) {
+    const full = sources.filter(hasRows);
+    const missing = full.filter(({ table }) => !table!.cleaning);
+    const usable = full.filter(({ table }) => table!.cleaning);
+    // A file that needs nothing is said to be clean instead of being copied.
+    const dirty = usable.filter(({ table }) => Object.values(table!.cleaning!).some((count) => count > 0));
+    const names = uniqueFileNames(dirty.map(({ path }) => `${baseName(path)}-clean.${settings.format}`));
+    return {
+      outputs: dirty.map((source, at) => output(source, names[at]!, typeOf(settings.format), { kind: "table", make: "cleaned", read: readWith(settings, edits.sheets?.[source.id]), rule: cleanRuleOf(settings), numbers: settings.numbers, format: settings.format })),
+      problems: [
+        ...emptyFiles(sources),
+        ...missing.map(({ id }) => ({ sourceId: id, reason: "missing-columns" as const })),
+        ...usable.filter((source) => !dirty.includes(source)).map(({ id }) => ({ sourceId: id, reason: "clean-already" as const })),
+      ],
+    };
+  },
+});
+
+const summarySchema = z.strictObject({ ...reading, header: z.boolean(), format: formats.format, by: columnList.max(2), value: z.string().max(200), measures: z.array(z.enum(measures)).min(1).max(measures.length) });
+export type SummarySettings = z.infer<typeof summarySchema>;
+
+export const summaryTableTool = defineTool<SummarySettings>({
+  ...common,
+  id: "T09",
+  slug: "summary-table",
+  settingsSchema: summarySchema,
+  defaults: { ...auto, header: true, format: "xlsx", by: [], value: "", measures: ["count", "sum"] },
+  inspectOptions: (settings, { sheets }, id) => ({ read: readWith(settings, sheets?.[id]), summary: { header: settings.header, by: settings.by, value: settings.value, measures: settings.measures } }),
+  plan(sources, settings, edits) {
+    const full = sources.filter(hasRows);
+    const usable = full.filter(({ table }) => table!.summary && table!.summary.rows > 0);
+    const names = uniqueFileNames(usable.map(({ path }) => `${baseName(path)}-summary.${settings.format}`));
+    const { header, by, value, measures: chosen, format } = settings;
+    return {
+      outputs: usable.map((source, at) => output(source, names[at]!, typeOf(format), { kind: "table", make: "summary", read: readWith(settings, edits.sheets?.[source.id]), rule: { header, by, value, measures: chosen }, format })),
+      problems: [...emptyFiles(sources), ...full.filter(({ table }) => !table!.summary).map(({ id }) => ({ sourceId: id, reason: "missing-columns" as const })), ...full.filter(({ table }) => table!.summary?.rows === 0).map(({ id }) => ({ sourceId: id, reason: "empty" as const }))],
     };
   },
 });

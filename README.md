@@ -2,7 +2,7 @@
 
 A browser toolkit by Ddotsmedia Technologies LLC that processes files on the user's own device.
 
-This repository is at Phase 5, ready for the last checks in the [launch guide](docs/launch-guide.md). The website image pack, the 24 launch tools and 12 later ones work, for images, files, PDFs, tables, JSON, text and design. The [launch checklist](docs/launch-checklist.md) lists them. Nothing here deploys.
+This repository is at Phase 5, ready for the last checks in the [launch guide](docs/launch-guide.md). The website image pack, the 24 launch tools and 17 later ones work, for images, files, PDFs, tables, JSON, text and design. The [launch checklist](docs/launch-checklist.md) lists them. Nothing here deploys.
 
 ## Set up
 

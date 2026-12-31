@@ -15,6 +15,9 @@ The owner asked for more tools. Each one has to meet the same definition of done
 - **JPEG files go into a PDF unchanged** when a PDF can show them as they are. Notes such as the camera and the location are taken out first. Every other picture is drawn again.
 - **QR codes use `uqr` 0.1.3** (MIT, no dependencies). It runs in the page, because a code takes milliseconds and holds no file.
 - **Checks use other programs.** pypdf reads the numbers, passwords and pictures, Pillow compares turned pictures pixel by pixel, and zxing-cpp reads the QR codes.
+- **The token decoder never says that a token is genuine.** That needs a key. The page says so next to the algorithm.
+- **Texts are compared with the method of Myers**, in our own code of about 100 lines. Texts with almost nothing in common stop the search early and count as fully changed, so the page never hangs.
+- **Sums are rounded to the decimals in the table**, so 0.1 and 0.2 make 0.3. Values that are not amounts are counted and reported, never guessed.
 
 ## Consequences
 

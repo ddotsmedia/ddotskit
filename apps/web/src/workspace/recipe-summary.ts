@@ -3,9 +3,9 @@ import type { CreateZipSettings, ExtractZipSettings, RenameSettings, ChecksumSet
 import type { CompressSettings, ConvertSettings, CropSettings, ResizeSettings, TurnSettings, WatermarkSettings } from "@ddotskit/tools/image";
 import type { PackSettings } from "@ddotskit/tools/website-pack";
 import type { PageNumbersSettings, PicturesToPdfSettings, SplitSettings } from "@ddotskit/tools/pdf";
-import type { CompareSettings, CsvToExcelSettings, ExcelToCsvSettings, UniqueSettings, ChooseColumnsSettings, JoinSettings, SplitTableSettings } from "@ddotskit/tools/tables";
-import type { CompareJsonSettings, EncodeSettings, FormatSettings, JsonToCsvSettings, ValidateSettings } from "@ddotskit/tools/data";
-import type { ContrastSettings, FaviconSettings, PaletteSettings, QrSettings, SocialSettings } from "@ddotskit/tools/design";
+import type { CompareSettings, CsvToExcelSettings, ExcelToCsvSettings, UniqueSettings, ChooseColumnsSettings, CleanSettings, JoinSettings, SummarySettings, SplitTableSettings } from "@ddotskit/tools/tables";
+import type { CompareJsonSettings, CompareTextSettings, EncodeSettings, FormatSettings, JsonToCsvSettings, ValidateSettings } from "@ddotskit/tools/data";
+import type { ContrastSettings, FaviconSettings, PaletteSettings, QrSettings, ScaleSettings, SocialSettings } from "@ddotskit/tools/design";
 import type { Recipe } from "@ddotskit/engine";
 import type { Language } from "../components/language.tsx";
 import type { Slug } from "../components/tool-cards.ts";
@@ -42,6 +42,11 @@ const summaries: { [slug in Slug]?: (settings: never, language: Language) => str
   "join-tables": ({ format }: JoinSettings) => format.toUpperCase(),
   "split-table": ({ column, format }: SplitTableSettings, { t }) => `${column === "" ? t.splitTable.first : `\u2068${column}\u2069`}, ${format.toUpperCase()}`,
   "choose-columns": ({ columns }: ChooseColumnsSettings, { t }) => (columns.length > 0 ? columns.map((name) => `\u2068${name}\u2069`).join(", ") : t.columns.all),
+  "clean-table": ({ spaces, digits, emptyRows, emptyColumns, letters }: CleanSettings, { t }) =>
+    [spaces && t.clean.spaces, digits && t.clean.digits, emptyRows && t.clean.emptyRows, emptyColumns && t.clean.emptyColumns, letters !== "keep" && t.clean.letterKinds[letters]].filter(Boolean).join(", "),
+  "summary-table": ({ by, value, measures }: SummarySettings, { t }) => [...(by.length > 0 ? by : [t.splitTable.first]), ...(value === "" ? [] : [value])].map((name) => `\u2068${name}\u2069`).join(", ") + `, ${measures.map((measure) => t.summary.measures[measure]).join(", ")}`,
+  "compare-text": ({ ignoreCase, ignoreSpaces }: CompareTextSettings, { t }) => [ignoreCase && t.compareText.ignoreCase, ignoreSpaces && t.compareText.ignoreSpaces].filter(Boolean).join(", ") || t.compareText.exact,
+  "colour-scale": ({ colour, name, format }: ScaleSettings) => `\u2066${name}, ${colour}, ${format === "tailwind" ? "Tailwind" : format.toUpperCase()}\u2069`,
   "encode-text": ({ code, direction }: EncodeSettings, { t }) => `${t.encode[direction]}, ${t.encode.codes[code]}`,
   "qr-code": ({ colour, background }: QrSettings) => `\u2066${colour} / ${background}\u2069`,
   "extract-zip": ({ keepFolders }: ExtractZipSettings, { t }) => (keepFolders ? t.extract.keepFolders : t.extract.keepFoldersHint),

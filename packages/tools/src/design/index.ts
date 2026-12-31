@@ -4,3 +4,4 @@ export { faviconTool, headText, maskablePadding, type FaviconSettings } from "./
 export { paletteFormats, paletteRange, paletteText, paletteTool, type PaletteSettings } from "./palette.ts";
 export { emptyQr, qrLevels, qrSquares, qrSvg, qrText, qrTool, qrWarnings, type QrContent, type QrSettings } from "./qr.ts";
 export { frameArea, frameOf, maxZoom, middle, moveFrame, safeAreaOf, socialSizeIds, socialSizes, socialTool, type SocialSettings, type SocialSize } from "./social.ts";
+export * from "./scale.ts";

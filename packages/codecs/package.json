@@ -9,6 +9,7 @@
     "./zip": "./src/zip.ts",
     "./csv": "./src/csv.ts",
     "./table": "./src/table.ts",
+    "./token": "./src/token.ts",
     "./workbook": "./src/workbook.ts",
     "./pdf": "./src/pdf.ts",
     "./json": "./src/json.ts",
@@ -20,6 +21,7 @@
     "./pages": "./src/pages.ts",
     "./picture-pdf": "./src/picture-pdf.ts",
     "./qr": "./src/qr.ts",
+    "./text-diff": "./src/text-diff.ts",
     "./text-code": "./src/text-code.ts"
   },
   "scripts": {

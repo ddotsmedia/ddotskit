@@ -256,3 +256,74 @@ test("a QR code reads back as the text and as the Wi-Fi details", async ({ page 
   await page.getByLabel("Colour of the squares", { exact: true }).fill("#fafafa");
   await expect(page.getByText("These colours are too alike.", { exact: false })).toBeVisible();
 });
+
+test("cleaning a table changes only what was ticked, and marks it", async ({ page }) => {
+  await open(page, "clean-table");
+  await add(page, [file("dirty.csv", "name,phone,notes\n  Sara   Haddad\u200b,٠٥٠ ١٢٣,\n,,\nTom,007,\n"), file("clean.csv", "a,b\n1,2\n")]);
+  await expect(page.getByText("2 values change")).toBeVisible();
+  await expect(page.getByText("1 empty row goes")).toBeVisible();
+  await expect(page.getByText("1 empty column goes")).toBeVisible();
+  await expect(page.getByText("This table is already clean, so there is nothing to change.")).toBeVisible();
+  await expect(page.locator("mark")).toHaveText(["Sara Haddad", "050 123"]);
+  await page.getByLabel("Letters").selectOption("upper");
+  await page.getByRole("group", { name: "Change letters in" }).getByLabel("name", { exact: true }).check();
+  await choose(page, "CSV");
+  await expect(page.locator("mark")).toHaveText(["SARA HADDAD", "050 123", "TOM"]);
+  await makeFiles(page);
+  await ready(page, "1 file is ready");
+  expect(readCsv(await save(page))).toEqual([["name", "phone"], ["SARA HADDAD", "050 123"], ["TOM", "007"]]);
+});
+
+test("a summary counts and adds up for each value", async ({ page }) => {
+  await open(page, "summary-table");
+  await add(page, [file("sales.csv", 'city,item,price\nDubai,Lamp,0.1\nAjman,Desk,"1,250.50"\nDubai,Desk,0.2\nDubai,Lamp,free\n')]);
+  await page.getByLabel("Column with amounts").selectOption({ label: "price" });
+  await expect(page.getByText("1 value is not an amount and was left out of the sums.")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Summary of sales.csv" }).getByRole("row").nth(1)).toHaveText("Dubai30.3");
+  await makeFiles(page);
+  await ready(page, "1 file is ready");
+  expect(readBook(await save(page))).toEqual({ Summary: [["city", "Rows", "Sum: price"], ["Dubai", 3, 0.3], ["Ajman", 1, 1250.5]] });
+});
+
+test("two texts show the lines and words that changed", async ({ page }) => {
+  await open(page, "compare-text");
+  await page.getByLabel("Earlier text").fill("Title\nThe rent is 4500 a month\nEnd");
+  await page.getByLabel("Later text").fill("title\nThe rent is 4900 a month\nNew line\nEnd");
+  await expect(page.getByText("3 lines added. 2 lines removed.")).toBeVisible();
+  await page.getByLabel("Ignore capitals").check();
+  await expect(page.getByText("2 lines added. 1 line removed.")).toBeVisible();
+  await expect(page.locator(".lines mark")).toHaveText(["4500", "4900", "New line"]);
+  await page.getByLabel("Later text").fill("TITLE\nthe rent is 4500 a month\nend");
+  await expect(page.getByText("Both texts are the same.")).toBeVisible();
+});
+
+test("a token shows its claims and its end, and never claims to be genuine", async ({ page }) => {
+  const part = (value: object) => Buffer.from(JSON.stringify(value)).toString("base64url");
+  const token = (claims: object, algorithm = "HS256") => `Bearer ${part({ alg: algorithm })}.${part(claims)}.c2ln`;
+  await open(page, "decode-token");
+  const box = page.getByLabel("Token", { exact: true });
+  const now = Math.floor(Date.now() / 1000);
+  await box.fill(token({ name: "ليلى", exp: now + 3600 }));
+  await expect(page.getByText("The time of this token is still running")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Claims" })).toContainText('"name": "ليلى"');
+  await expect(page.getByText("The signature was not checked.", { exact: false })).toBeVisible();
+  await box.fill(token({ exp: now - 60 }, "none"));
+  await expect(page.getByText("This token has ended")).toBeVisible();
+  await expect(page.getByText("Nothing signs this token", { exact: false })).toBeVisible();
+  await box.fill("hello");
+  await expect(page.getByText("This is not a JWT.", { exact: false })).toBeVisible();
+});
+
+test("a colour scale keeps the chosen colour and writes valid code", async ({ page }) => {
+  await open(page, "colour-scale");
+  await page.getByLabel("Your colour", { exact: true }).fill("rgb(0 128 96)");
+  await page.getByLabel("Name", { exact: true }).fill("Palm");
+  await expect(page.getByText("Use small letters a to z", { exact: false })).toBeVisible();
+  await page.getByLabel("Name", { exact: true }).fill("palm");
+  await choose(page, "JSON");
+  const saved = await takeFile(page, "Save as file");
+  expect(saved.name).toBe("palm.json");
+  const { palm } = JSON.parse(readFileSync(saved.path, "utf8")) as { palm: Record<string, string> };
+  expect(Object.keys(palm)).toEqual(["50", "100", "200", "300", "400", "500", "600", "700", "800", "900", "950"]);
+  expect(Object.values(palm)).toContain("#008060");
+});

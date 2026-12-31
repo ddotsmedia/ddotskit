@@ -13,7 +13,7 @@ import { z } from "zod";
 import type { QrContent } from "../design/qr.ts";
 import type { Checksum } from "../files/checksums.ts";
 import type { JsonFacts, JsonInspect, JsonTask } from "../data/task.ts";
-import type { TableFacts, TableTask, UniqueRule } from "../tables/task.ts";
+import type { CleanRule, SummaryRule, TableFacts, TableTask, UniqueRule } from "../tables/task.ts";
 
 // Code must run without `eval`, which Zod otherwise uses.
 z.config({ jitless: true });
@@ -107,6 +107,8 @@ export interface Edits {
   expected?: string;
   /** What the person typed into a tool that works without files. */
   text?: string;
+  /** The two texts of a comparison. */
+  texts?: [string, string];
   qr?: QrContent;
 }
 
@@ -133,7 +135,7 @@ export interface PlannedOutput {
   task?: Task;
 }
 
-export type PlanProblem = "too-small" | "unsafe-path" | "encrypted" | "link" | "method" | "page-range" | "missing-columns" | "missing-list" | "empty" | "invalid-json" | "transparent" | "no-such-page" | "not-protected" | "too-many-values" | SchemaProblem;
+export type PlanProblem = "too-small" | "unsafe-path" | "encrypted" | "link" | "method" | "page-range" | "missing-columns" | "missing-list" | "empty" | "invalid-json" | "transparent" | "no-such-page" | "not-protected" | "too-many-values" | "clean-already" | SchemaProblem;
 
 export interface Plan {
   outputs: PlannedOutput[];
@@ -142,7 +144,7 @@ export interface Plan {
 }
 
 export type WorkerKind = "files" | "pdf" | "tables" | "data";
-export type InspectOptions = Partial<Pick<TableTask, "read">> & { unique?: UniqueRule; groups?: { column: string; header: boolean }; checksum?: Checksum; palette?: { count: number }; json?: JsonInspect };
+export type InspectOptions = Partial<Pick<TableTask, "read">> & { unique?: UniqueRule; clean?: CleanRule; summary?: SummaryRule; groups?: { column: string; header: boolean }; checksum?: Checksum; palette?: { count: number }; json?: JsonInspect };
 
 /** Everything the shared workspace needs to run a tool or a fixed series of tools. */
 export interface Workflow<Settings = unknown> {

@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { addFiles, edge, make, outcome, photographs } from "./pack.ts";
 
-const tools = ["resize-images", "crop-images", "convert-images", "compress-images", "rename-files", "find-duplicate-files", "create-zip", "extract-zip", "merge-pdf", "split-pdf", "rotate-pdf", "reorder-pdf", "csv-to-excel", "excel-to-csv", "remove-duplicate-rows", "compare-tables", "format-json", "validate-json", "compare-json", "json-to-csv", "image-palette", "contrast-checker", "favicon-generator", "social-media-images", "rotate-images", "watermark-images", "file-checksums", "images-to-pdf", "number-pdf-pages", "protect-pdf", "remove-pdf-password", "join-tables", "split-table", "choose-columns", "encode-text", "qr-code"];
+const tools = ["resize-images", "crop-images", "convert-images", "compress-images", "rename-files", "find-duplicate-files", "create-zip", "extract-zip", "merge-pdf", "split-pdf", "rotate-pdf", "reorder-pdf", "csv-to-excel", "excel-to-csv", "remove-duplicate-rows", "compare-tables", "format-json", "validate-json", "compare-json", "json-to-csv", "image-palette", "contrast-checker", "favicon-generator", "social-media-images", "rotate-images", "watermark-images", "file-checksums", "images-to-pdf", "number-pdf-pages", "protect-pdf", "remove-pdf-password", "join-tables", "split-table", "choose-columns", "encode-text", "qr-code", "clean-table", "summary-table", "compare-text", "decode-token", "colour-scale"];
 const pages = ["/", "/tools/", "/website-image-pack/", ...tools.map((slug) => `/tools/${slug}/`), "/recipes/", "/privacy/", "/settings/", "/offline/"];
 
 async function expectAccessible(page: Page) {
@@ -32,7 +32,7 @@ for (const [colorScheme, prefix] of [["light", ""], ["dark", "/ar"], ["dark", ""
 }
 
 // These take no files. The tests of their pages above already see them.
-const withoutFiles = ["contrast-checker", "encode-text", "qr-code"];
+const withoutFiles = ["contrast-checker", "encode-text", "qr-code", "compare-text", "decode-token", "colour-scale"];
 for (const slug of tools.filter((slug) => !withoutFiles.includes(slug))) {
   test(`${slug} is accessible with sample files open`, async ({ page }) => {
     await page.goto(`/tools/${slug}/`);
@@ -81,6 +81,24 @@ test("a finished QR code and its Wi-Fi form are accessible", async ({ page }) =>
   await expect(page.getByAltText("The finished QR code")).toBeVisible();
   await expectAccessible(page);
   await expectNoSideways(page);
+});
+
+test("a text comparison and a decoded token are accessible", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  for (const colorScheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme });
+    await page.goto("/tools/compare-text/");
+    await page.getByLabel("Earlier text").fill("one\ntwo words here");
+    await page.getByLabel("Later text").fill("one\ntwo other words here\nthree");
+    await expect(page.locator(".lines mark").first()).toBeVisible();
+    await expectAccessible(page);
+    await expectNoSideways(page);
+    await page.goto("/tools/decode-token/");
+    await page.getByLabel("Token", { exact: true }).fill("eyJhbGciOiJub25lIn0.eyJleHAiOjF9.");
+    await expect(page.getByText("This token has ended")).toBeVisible();
+    await expectAccessible(page);
+    await expectNoSideways(page);
+  }
 });
 
 test("the workspace and results are accessible with files open", async ({ page }) => {

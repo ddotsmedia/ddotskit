@@ -4,6 +4,7 @@ import { readWorkbook, writeWorkbook, type NewSheet } from "@ddotskit/codecs/wor
 import type { Limits } from "@ddotskit/registry";
 import type { Result, Words } from "../runtime/protocol.ts";
 import { Refusal, send, serve } from "../runtime/serve.ts";
+import { cleanTable, summarise } from "./clean.ts";
 import { compareTables, findRepeats, removeRepeats } from "./match.ts";
 import { columnAt, groupRows, joinTables, pickColumns } from "./shape.ts";
 import type { ReadOptions, TableFacts, TableTask } from "./task.ts";
@@ -102,12 +103,24 @@ async function make(task: TableTask, files: File[], limits: Limits, words: Words
       if (!rows) throw new Refusal("process");
       return tableFile(sheet.name, rows, task);
     }
+    case "cleaned": {
+      const cleaned = cleanTable(sheet.rows, task.rule);
+      if (!cleaned) throw new Refusal("process");
+      return tableFile(sheet.name, cleaned.rows, { ...task, header: task.rule.header });
+    }
+    case "summary": {
+      const summary = summarise(sheet.rows, task.rule, summaryWords(word));
+      if (!summary) throw new Refusal("process");
+      return tableFile(word("summary"), summary.rows, { header: true, numbers: false, format: task.format });
+    }
     case "comparison": {
       const other = chosenSheet(await open(files[1]!, task.readSecond, limits), task.readSecond);
       return compare(sheet.rows, other.rows, task, word);
     }
   }
 }
+
+const summaryWords = (word: (key: string) => string) => ({ count: word("count"), sum: word("sum"), average: word("average"), least: word("least"), most: word("most") });
 
 /** Turns text that is certainly a number into one, except in the headings. */
 const typed = (rows: Cell[][], { numbers, header }: { numbers: boolean; header: boolean }) => rows.map((row, at) => (numbers && !(header && at === 0) ? row.map((cell) => plainNumber(cell) ?? cell) : row));
@@ -211,6 +224,15 @@ serve({
         const { rows } = chosenSheet(opened, read);
         const at = columnAt(rows, column, header);
         facts.groups = { missing: at < 0, values: at < 0 ? [] : [...groupRows(rows, at, header)].slice(0, mostListed).map(([value, own]) => ({ value, rows: own.length })) };
+      }
+      if (options?.clean) {
+        const cleaned = cleanTable(chosenSheet(opened, read).rows, options.clean);
+        if (cleaned) facts.cleaning = cleaned.facts;
+      }
+      if (options?.summary) {
+        // The page puts its own words into the headings.
+        const summary = summarise(chosenSheet(opened, read).rows, options.summary, summaryWords((key) => key));
+        if (summary) facts.summary = { preview: summary.rows.slice(1, previewRows + 1), rows: summary.rows.length - 1, skipped: summary.skipped };
       }
       return { table: facts };
     } catch (error) {

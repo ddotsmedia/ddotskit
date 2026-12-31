@@ -1,6 +1,6 @@
 "use client";
 import type { Session, Snapshot } from "@ddotskit/tools/runtime";
-import type { ChooseColumnsSettings, JoinSettings, SplitTableSettings } from "@ddotskit/tools/tables";
+import { measures as allMeasures, type ChooseColumnsSettings, type CleanSettings, type JoinSettings, type SplitTableSettings, type SummarySettings } from "@ddotskit/tools/tables";
 import { useId, useState } from "react";
 import { useLanguage } from "../../components/language.tsx";
 import type { PanelProps } from "../ui.ts";
@@ -10,6 +10,24 @@ import { namesOf, ReadingFields, type Reading } from "./table-tools.tsx";
 interface Saving extends Reading {
   format: "xlsx" | "csv";
   numbers: boolean;
+}
+
+function ColumnTicks({ title, hint, names, chosen, most = Infinity, onChange }: { title: string; hint: string; names: readonly string[]; chosen: readonly string[]; most?: number; onChange: (columns: string[]) => void }) {
+  const id = useId();
+  return (
+    <div role="group" aria-labelledby={id}>
+      <h3 id={id}>{title}</h3>
+      <p className="hint">{hint}</p>
+      <div className="columns">
+        {names.map((name) => (
+          <label key={name} className="tick">
+            <input type="checkbox" checked={chosen.includes(name)} disabled={!chosen.includes(name) && chosen.length >= most} onChange={(event) => onChange(event.target.checked ? [...chosen, name] : chosen.filter((other) => other !== name))} />
+            <span><bdi>{name}</bdi></span>
+          </label>
+        ))}
+      </div>
+    </div>
+  );
 }
 
 function SavingFields<Settings extends Saving>({ session, state, onlyExcel = false }: { session: Session<Settings>; state: Snapshot<Settings>; onlyExcel?: boolean }) {
@@ -92,6 +110,47 @@ export function ChooseColumnsPanel({ session, state }: PanelProps<ChooseColumnsS
         <p className="unseen" role="status">{said}</p>
       </div>
       <SavingFields session={session} state={state} />
+    </>
+  );
+}
+
+export function CleanPanel({ session, state }: PanelProps<CleanSettings>) {
+  const { t } = useLanguage();
+  const { spaces, digits, emptyRows, emptyColumns, letters, columns } = state.settings;
+  const names = [...new Set([...namesOf(state).flat(), ...columns])];
+  return (
+    <>
+      <Tick label={t.clean.spaces} hint={t.clean.spacesHint} checked={spaces} onChange={(spaces) => session.change({ spaces })} />
+      <Tick label={t.clean.digits} hint={t.clean.digitsHint} checked={digits} onChange={(digits) => session.change({ digits })} />
+      <Tick label={t.clean.emptyRows} checked={emptyRows} onChange={(emptyRows) => session.change({ emptyRows })} />
+      <Tick label={t.clean.emptyColumns} hint={t.clean.emptyColumnsHint} checked={emptyColumns} onChange={(emptyColumns) => session.change({ emptyColumns })} />
+      <Choice label={t.clean.letters} value={letters} options={(["keep", "title", "upper", "lower"] as const).map((value) => ({ value, label: t.clean.letterKinds[value] }))} onChange={(letters) => session.change({ letters })} />
+      {letters !== "keep" && names.length > 0 && <ColumnTicks title={t.clean.columns} hint={t.clean.columnsHint} names={names} chosen={columns} most={50} onChange={(columns) => session.change({ columns })} />}
+      <SavingFields session={session} state={state} />
+    </>
+  );
+}
+
+export function SummaryPanel({ session, state }: PanelProps<SummarySettings>) {
+  const { t } = useLanguage();
+  const { by, value, measures, format } = state.settings;
+  const names = [...new Set([...namesOf(state).flat(), ...by, ...(value === "" ? [] : [value])])];
+  const chosen = by.length > 0 ? by : names.slice(0, 1);
+  const switched = (measure: (typeof measures)[number], on: boolean) => allMeasures.filter((own) => (own === measure ? on : measures.includes(own)));
+  return (
+    <>
+      {names.length > 0 && (
+        <>
+          <ColumnTicks title={t.summary.by} hint={t.summary.byHint} names={names} chosen={chosen} most={2} onChange={(by) => by.length > 0 && session.change({ by })} />
+          <Choice label={t.summary.value} value={value === "" ? "" : `=${value}`} options={[{ value: "", label: t.summary.none }, ...names.map((name) => ({ value: `=${name}`, label: name }))]} onChange={(picked) => session.change({ value: picked.slice(1) })} />
+        </>
+      )}
+      <fieldset className="measures">
+        <legend><h3>{t.summary.show}</h3></legend>
+        {allMeasures.map((measure) => <Tick key={measure} label={t.summary.measures[measure]} checked={measures.includes(measure)} onChange={(on) => switched(measure, on).length > 0 && session.change({ measures: switched(measure, on) })} />)}
+      </fieldset>
+      <Segments title={t.unique.format} ltr options={[{ value: "xlsx", label: "Excel" }, { value: "csv", label: "CSV" }]} value={format} onChange={(format) => session.change({ format })} />
+      <ReadingFields session={session} state={state} />
     </>
   );
 }

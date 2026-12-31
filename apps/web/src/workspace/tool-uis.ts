@@ -75,6 +75,16 @@ const SplitTableView = part(dynamic(() => import("./views/more-tables.tsx").then
 const EncodeView = part(dynamic(() => import("./views/standalone.tsx").then((part) => part.EncodeView)));
 const QrView = part(dynamic(() => import("./views/standalone.tsx").then((part) => part.QrView)));
 
+const CleanPanel = part(dynamic(() => import("./settings/more-table-tools.tsx").then((part) => part.CleanPanel)));
+const SummaryPanel = part(dynamic(() => import("./settings/more-table-tools.tsx").then((part) => part.SummaryPanel)));
+const CompareTextPanel = part(dynamic(() => import("./settings/texts.tsx").then((part) => part.CompareTextPanel)));
+const ScalePanel = part(dynamic(() => import("./settings/texts.tsx").then((part) => part.ScalePanel)));
+const CleanView = part(dynamic(() => import("./views/more-tables.tsx").then((part) => part.CleanView)));
+const SummaryView = part(dynamic(() => import("./views/more-tables.tsx").then((part) => part.SummaryView)));
+const CompareTextView = part(dynamic(() => import("./views/texts.tsx").then((part) => part.CompareTextView)));
+const TokenView = part(dynamic(() => import("./views/texts.tsx").then((part) => part.TokenView)));
+const ScaleView = part(dynamic(() => import("./views/scale.tsx").then((part) => part.ScaleView)));
+
 const pictures = { kind: "images", opens: "photographs", samples: ["dunes-dawn.jpg", "dunes-noon.jpg", "three-dots-clear.png"] } as const;
 const files = { kind: "files", opens: "files", samples: ["opening-hours.txt", "opening-hours-copy.txt", "prices.csv", "dunes-dawn.jpg"] } as const;
 
@@ -122,6 +132,8 @@ export const toolUis: Record<Slug, ToolUi> = {
   "join-tables": toolUi({ ...tables, samples: ["stock-january.csv", "stock-february.csv"], View: JoinView, load: () => import("./views/more-tables.tsx"), Settings: JoinPanel, archiveName: "joined-tables.zip", words: tableWords }),
   "split-table": toolUi({ ...tables, samples: ["deliveries.csv"], View: SplitTableView, load: () => import("./views/more-tables.tsx"), Settings: SplitTablePanel, archiveName: "split-table.zip", words: tableWords }),
   "choose-columns": toolUi({ ...tables, View: ChooseColumnsView, load: () => import("./views/more-tables.tsx"), Settings: ChooseColumnsPanel, archiveName: "chosen-columns.zip" }),
+  "clean-table": toolUi({ ...tables, samples: ["contacts.csv"], View: CleanView, load: () => import("./views/more-tables.tsx"), Settings: CleanPanel, archiveName: "clean-tables.zip" }),
+  "summary-table": toolUi({ ...tables, samples: ["deliveries.csv"], View: SummaryView, load: () => import("./views/more-tables.tsx"), Settings: SummaryPanel, archiveName: "summaries.zip", words: (t) => ({ ...t.summary.measures, summary: t.summary.sheet }) }),
   "format-json": toolUi({ ...json, View: FormatView, load: () => import("./views/json.tsx"), Settings: FormatPanel, Outcome: FormatOutcome, archiveName: "formatted-json.zip" }),
   "validate-json": toolUi({
     ...json,
@@ -145,9 +157,12 @@ export const toolUis: Record<Slug, ToolUi> = {
   }),
   "json-to-csv": toolUi({ ...json, View: JsonTableView, load: () => import("./views/json.tsx"), Settings: JsonTablePanel, archiveName: "csv-files.zip" }),
   "encode-text": toolUi({ kind: "documents", opens: "files", samples: [], standalone: true, View: EncodeView, load: () => import("./views/standalone.tsx"), Settings: EncodePanel, archiveName: "" }),
+  "compare-text": toolUi({ kind: "documents", opens: "files", samples: [], standalone: true, View: CompareTextView, load: () => import("./views/texts.tsx"), Settings: CompareTextPanel, archiveName: "" }),
+  "decode-token": toolUi({ kind: "documents", opens: "files", samples: [], standalone: true, fixed: true, View: TokenView, load: () => import("./views/texts.tsx"), archiveName: "" }),
   "image-palette": toolUi({ kind: "documents", opens: "photographs", samples: ["dunes-dawn.jpg", "three-dots-clear.png"], View: PaletteView, load: () => import("./views/design.tsx"), Settings: PalettePanel, archiveName: "palettes.zip" }),
   "contrast-checker": toolUi({ kind: "documents", opens: "files", samples: [], standalone: true, View: ContrastView, load: () => import("./views/design.tsx"), Settings: ContrastPanel, archiveName: "" }),
   "favicon-generator": toolUi({ kind: "documents", opens: "onePicture", samples: ["three-dots-clear.png"], View: FaviconView, load: () => import("./views/design.tsx"), Settings: FaviconPanel, archiveName: "favicon.zip", alwaysZip: true }),
   "social-media-images": toolUi({ ...pictures, samples: ["dunes-dawn.jpg", "dunes-noon.jpg"], View: SocialView, load: () => import("./views/design.tsx"), Settings: SocialPanel, archiveName: "social-media-images.zip" }),
   "qr-code": toolUi({ kind: "documents", opens: "files", samples: [], standalone: true, View: QrView, load: () => import("./views/standalone.tsx"), Settings: QrPanel, archiveName: "" }),
+  "colour-scale": toolUi({ kind: "documents", opens: "files", samples: [], standalone: true, View: ScaleView, load: () => import("./views/scale.tsx"), Settings: ScalePanel, archiveName: "" }),
 };
