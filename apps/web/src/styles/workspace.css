@@ -127,9 +127,9 @@
 .more { justify-self: center; }
 .confirm { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: center; }
 .confirm p:empty { display: none; }
-.group { display: grid; }
 .group legend { float: inline-start; width: 100%; margin-block-end: 8px; font-weight: 700; }
-.group label { cursor: pointer; }
+/* Safari does not lay a fieldset out as a grid, so every row has to start below the floating legend. */
+.group label { clear: both; cursor: pointer; }
 .group strong { flex: none; min-width: 72px; text-align: end; font-size: 14px; }
 .group label:has(:checked) strong { color: var(--action); }
 .group label[data-out] .path { text-decoration: line-through; color: var(--ink-soft); }
