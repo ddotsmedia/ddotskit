@@ -19,7 +19,8 @@ describe.each([true, false])("writeZip, compress: %s", (compress) => {
     expect(await verifyZip(archive, entries)).toBe(true);
     const read = unzipSync(await bytesOf(archive));
     expect(Object.keys(read)).toEqual(entries.map(({ name }) => name));
-    expect(read["صورة-960.webp"]).toEqual(new Uint8Array(5_000_000).fill(7));
+    // Compares the bytes directly. toEqual visits five million items one by one, which takes seconds on a busy machine.
+    expect(Buffer.compare(read["صورة-960.webp"]!, new Uint8Array(5_000_000).fill(7))).toBe(0);
     if (compress) expect(archive.size).toBeLessThan(100_000);
   });
 

@@ -1,5 +1,6 @@
 import encodeWebp, { init as initWebp } from "@jsquash/webp/encode.js";
 import type { ImageType } from "./probe.ts";
+import { withoutNotes } from "./strip.ts";
 
 const context = (canvas: OffscreenCanvas) => {
   const drawing = canvas.getContext("2d", { alpha: true });
@@ -53,7 +54,13 @@ export interface EncodeOptions {
 
 let webpReady: Promise<unknown> | undefined;
 
-export async function encode(canvas: OffscreenCanvas, { type, quality, loadWebpEncoder }: EncodeOptions): Promise<Blob> {
+/** The result holds the picture and its colour profile, and nothing else. */
+export async function encode(canvas: OffscreenCanvas, options: EncodeOptions): Promise<Blob> {
+  const blob = await encodeWithNotes(canvas, options);
+  return withoutNotes(new Uint8Array(await blob.arrayBuffer()), options.type);
+}
+
+async function encodeWithNotes(canvas: OffscreenCanvas, { type, quality, loadWebpEncoder }: EncodeOptions): Promise<Blob> {
   if (!webpReady) {
     const blob = await canvas.convertToBlob({ type, quality: quality / 100 });
     // Browsers silently return PNG for a type they cannot write.

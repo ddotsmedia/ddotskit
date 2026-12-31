@@ -19,10 +19,20 @@ export function CropView(props: PanelProps<CropSettings>) {
   );
 }
 
+interface Drag {
+  handle: Handle;
+  from: Area;
+  x: number;
+  y: number;
+  /** Picture pixels for each pixel on the screen. */
+  scale: number;
+  area: Area;
+}
+
 function CropEditor({ session, state: { settings }, shown, running }: PanelProps<CropSettings>) {
   const { t, bytes } = useLanguage();
   // While dragging, only this picture changes. The plan and undo history change once, at the end.
-  const [drag, setDrag] = useState<{ handle: Handle; from: Area; x: number; y: number; scale: number; area: Area }>();
+  const [drag, setDrag] = useState<Drag>();
   const url = useObjectUrl(shown.source?.file);
   const image = shown.source?.facts?.image;
   if (!image || !url || !shown.source) return null;
@@ -35,12 +45,13 @@ function CropEditor({ session, state: { settings }, shown, running }: PanelProps
     const scale = image!.width / event.currentTarget.closest("[data-frame]")!.getBoundingClientRect().width;
     setDrag({ handle, from: area, x: event.clientX, y: event.clientY, scale, area });
   }
+  const moved = (drag: Drag, event: PointerEvent) => dragArea(image!, drag.from, drag.handle, (event.clientX - drag.x) * drag.scale, (event.clientY - drag.y) * drag.scale, settings.ratio);
   function follow(event: PointerEvent) {
-    if (!drag) return;
-    setDrag({ ...drag, area: dragArea(image!, drag.from, drag.handle, (event.clientX - drag.x) * drag.scale, (event.clientY - drag.y) * drag.scale, settings.ratio) });
+    if (drag) setDrag({ ...drag, area: moved(drag, event) });
   }
-  function finish() {
-    if (drag) commit(drag.area);
+  function finish(event: PointerEvent) {
+    // A quick movement can end before its last step was drawn, so the end counts from where the pointer is now.
+    if (drag) commit(moved(drag, event));
     setDrag(undefined);
   }
   function press(handle: Handle, event: KeyboardEvent) {

@@ -1,4 +1,4 @@
-import { advance, createJob, type Failure, type Job } from "@ddotskit/engine";
+import { advance, advanceItems, createJob, type Failure, type ItemEvent, type Job } from "@ddotskit/engine";
 import { WorkerClient, WorkerError, type ClientOptions } from "./client.ts";
 import { buildManifest } from "./manifest.ts";
 import { planMemory, type MemoryPlan } from "./memory.ts";
@@ -281,31 +281,40 @@ export class Session<Settings> {
   async #make(client: WorkerClient, source: Source, missing: PlannedOutput[], current: () => boolean): Promise<void> {
     const pending = new Set(missing.map(({ id }) => id));
     const isArchive = this.workflow.inspection === "archive";
-    // An archive can hold thousands of files, so only pictures show several at once as in progress.
-    let job = this.#job!;
-    for (const itemId of pending) job = advance(job, { type: "item-started", itemId });
-    this.#job = job;
+    this.#job = advanceItems(this.#job!, missing.map(({ id }) => ({ type: "item-started", itemId: id })));
     this.#publish();
-    const fail = (itemId: string, code: WorkerFailure) => {
-      this.#failures.set(itemId, code);
-      this.#job = advance(this.#job!, { type: "item-failed", failure: describe(code, itemId, isArchive ? "F04" : "I01") });
+    // An archive can deliver thousands of files at once, so results are shown in groups.
+    let events: ItemEvent[] = [];
+    let shown = performance.now();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const show = () => {
+      clearTimeout(timer);
+      timer = undefined;
+      if (events.length === 0 || !current()) return;
+      this.#job = advanceItems(this.#job!, events);
+      events = [];
+      shown = performance.now();
+      this.#publish();
+    };
+    const settle = (itemId: string, result: Result | WorkerFailure) => {
+      if (!current() || !pending.delete(itemId)) return;
+      if (typeof result === "string") {
+        this.#failures.set(itemId, result);
+        events.push({ type: "item-failed", failure: describe(result, itemId, isArchive ? "F04" : "I01") });
+      } else {
+        this.#made.set(itemId, result);
+        events.push({ type: "item-checked", itemId, artifactIds: [itemId] });
+      }
+      if (performance.now() - shown > 30) show();
+      else timer ??= setTimeout(show, 30);
     };
     try {
-      await client.make({ file: source.file, tasks: missing.map(({ id, task }) => ({ id, task: task! })) }, (itemId, result) => {
-        if (!current() || !pending.delete(itemId)) return;
-        if (typeof result === "string") fail(itemId, result);
-        else {
-          this.#made.set(itemId, result);
-          this.#job = advance(this.#job!, { type: "item-checked", itemId, artifactIds: [itemId] });
-        }
-        this.#publish();
-      });
+      await client.make({ file: source.file, tasks: missing.map(({ id, task }) => ({ id, task: task! })) }, settle);
     } catch (error) {
-      if (!current()) return;
       const code = error instanceof WorkerError ? error.code : "process";
-      for (const itemId of pending) fail(itemId, code);
-      this.#publish();
+      for (const itemId of pending) settle(itemId, code);
     }
+    show();
   }
 
   #isRunning = () => this.#job?.status === "running";
