@@ -5,6 +5,7 @@ import { ChooseFiles, DropAnywhere } from "../components/choose-files.tsx";
 import { useLanguage } from "../components/language.tsx";
 import type { Slug } from "../components/tool-cards.ts";
 import { useStarted } from "../components/use-started.ts";
+import { rememberTool, toggleFavourite, useShortcuts } from "../storage/shortcuts.ts";
 import { ContinueWith } from "./continue-with.tsx";
 import { loadSamples } from "./files.ts";
 import { openFromAddress, openRecipes } from "./open-recipe.ts";
@@ -63,6 +64,12 @@ export function Workspace({ slug }: { slug: Slug }) {
     return () => removeEventListener("hashchange", openLink);
   }, [session, t, say]);
 
+  const favourite = useShortcuts().favourites.includes(slug);
+  const used = sources.length > 0 || state.canUndo;
+  useEffect(() => {
+    if (used) rememberTool(slug);
+  }, [used, slug]);
+
   // Finished files exist only in this page, so leaving by accident would lose them.
   const unsaved = needsRun && (running || (readyCount > 0 && !take.taken));
   useEffect(() => {
@@ -113,6 +120,7 @@ export function Workspace({ slug }: { slug: Slug }) {
       <div className="title-row">
         <h1>{text.name}</h1>
         <p className="local"><i />{t.work.local}</p>
+        <button type="button" className="favourite" aria-pressed={favourite} disabled={!started} onClick={() => toggleFavourite(slug)}><i aria-hidden="true" />{t.work.favourite}</button>
         {(Settings || ui.kind === "documents") && (
           <div className="tools">
             <button type="button" disabled={running || !state.canUndo} onClick={() => session.undo()}>{t.work.undo}</button>

@@ -1,6 +1,9 @@
 import type { Studio } from "@ddotskit/tools/catalog";
 import type { Messages } from "../i18n/en.ts";
 
+export type { Studio };
+export const studios = ["image", "files", "pdf", "tables", "developer", "design"] as const satisfies Studio[];
+
 export type Slug = keyof Messages["tools"];
 
 /** What the page needs to list a tool. Prepared while building, so lists load no tool code. */

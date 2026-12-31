@@ -30,7 +30,11 @@ function watch(page: Page) {
       }
       expect(JSON.stringify([own, messages, faults])).not.toMatch(secret);
       expect(faults).toEqual([]);
-      expect(await page.evaluate(async () => [localStorage.length, sessionStorage.length, (await indexedDB.databases()).length, document.cookie])).toEqual([0, 0, 0, ""]);
+      // The name of the tool is the only thing that stays.
+      expect(await page.evaluate(async () => [Object.keys(localStorage), sessionStorage.length, (await indexedDB.databases()).length, (await caches.keys()).length, document.cookie])).toEqual([["tools"], 0, 0, 0, ""]);
+      const { favourites, recent } = JSON.parse((await page.evaluate(() => localStorage.getItem("tools")))!) as Record<string, string[]>;
+      expect(favourites).toEqual([]);
+      expect(recent!.every((name) => /^[a-z-]+$/.test(name) && !secret.test(name))).toBe(true);
     },
   };
 }

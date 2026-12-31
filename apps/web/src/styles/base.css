@@ -4,7 +4,7 @@ body { margin: 0; min-height: 100dvh; display: flex; flex-direction: column; bac
 [lang="ar"] { line-height: 1.7; }
 main { flex: 1; }
 main:focus, h1:focus { outline: none; }
-:is(h1, h2, h3, p, ul, ol, dl, dd, figure, fieldset, legend) { margin: 0; padding: 0; border: 0; min-width: 0; }
+:is(h1, h2, h3, h4, p, ul, ol, dl, dd, figure, fieldset, legend) { margin: 0; padding: 0; border: 0; min-width: 0; }
 ul { list-style: none; }
 h2 { font-size: 17px; font-weight: 700; }
 h3 { font-size: 16px; font-weight: 600; }

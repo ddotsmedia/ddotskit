@@ -1,36 +1,14 @@
 // Serves an exported site with the headers proposed for production: node serve.mjs <folder> <port>
-import { createHash } from "node:crypto";
 import { createReadStream, readFileSync, statSync } from "node:fs";
 import { createServer } from "node:http";
 import { extname, join, normalize, resolve, sep } from "node:path";
 import { constants, createBrotliCompress } from "node:zlib";
+import { headersFor, isProtected, pagePolicy, workerPolicy } from "./policy.mjs";
 
 const [folder = "out", port = "4180"] = process.argv.slice(2);
 const root = resolve(folder);
 const isFile = (path) => statSync(path, { throwIfNoEntry: false })?.isFile() ?? false;
-const types = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".wasm": "application/wasm", ".css": "text/css", ".txt": "text/plain; charset=utf-8", ".woff2": "font/woff2", ".svg": "image/svg+xml", ".jpg": "image/jpeg", ".png": "image/png", ".zip": "application/zip", ".csv": "text/csv", ".xml": "application/xml", ".pdf": "application/pdf", ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" };
-
-/** Next.js places inline scripts in exported pages, so each one is allowed by its fingerprint. */
-function pagePolicy(html) {
-  const hashes = [...html.matchAll(/<script(?![^>]*\ssrc=)[^>]*>([\s\S]*?)<\/script>/g)].map(
-    ([, code]) => `'sha256-${createHash("sha256").update(code).digest("base64")}'`,
-  );
-  return [
-    "default-src 'none'",
-    `script-src 'self' 'wasm-unsafe-eval' ${[...new Set(hashes)].join(" ")}`,
-    "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' blob:",
-    "font-src 'self'",
-    "connect-src 'self'",
-    "worker-src 'self'",
-    "manifest-src 'self'",
-    "base-uri 'none'",
-    "form-action 'none'",
-    "frame-ancestors 'none'",
-  ].join("; ");
-}
-// Workers that handle files get their own policy: no network at all.
-const workerPolicy = "default-src 'none'; script-src 'wasm-unsafe-eval'; connect-src 'none'";
+const types = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".wasm": "application/wasm", ".css": "text/css", ".txt": "text/plain; charset=utf-8", ".woff2": "font/woff2", ".svg": "image/svg+xml", ".jpg": "image/jpeg", ".png": "image/png", ".zip": "application/zip", ".csv": "text/csv", ".xml": "application/xml", ".json": "application/json", ".webmanifest": "application/manifest+json", ".pdf": "application/pdf", ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" };
 
 /** Counts everything that reaches /leak, so a trial can prove that nothing did. */
 let leaks = 0;
@@ -58,21 +36,14 @@ const server = createServer((request, response) => {
       return;
     }
   }
-  const headers = {
-    "content-type": types[extname(path)] ?? "application/octet-stream",
-    "x-content-type-options": "nosniff",
-    "referrer-policy": "no-referrer",
-    "permissions-policy": "camera=(), microphone=(), geolocation=()",
-    "cross-origin-opener-policy": "same-origin",
-  };
+  const headers = { "Content-Type": types[extname(path)] ?? "application/octet-stream", ...headersFor(pathname) };
+  // The library trials serve pages that were not protected while they were built.
   if (path.endsWith(".html")) {
     const html = readFileSync(path, "utf8");
-    headers["content-security-policy"] = pagePolicy(html);
-  }
-  if (path.endsWith(".worker.js")) headers["content-security-policy"] = workerPolicy;
-  if (/^\/(engine|_next\/static)\//.test(pathname)) headers["cache-control"] = "public, max-age=31536000, immutable";
+    if (!isProtected(html)) headers["Content-Security-Policy"] += `; ${pagePolicy(html)}`;
+  } else if (path.endsWith(".worker.js")) headers["Content-Security-Policy"] = workerPolicy;
   const compress = ![".woff2", ".jpg", ".png", ".zip", ".pdf", ".xlsx"].includes(extname(path)) && /\bbr\b/.test(request.headers["accept-encoding"] ?? "");
-  if (compress) headers["content-encoding"] = "br";
+  if (compress) headers["Content-Encoding"] = "br";
   response.writeHead(status, headers);
   const file = createReadStream(path);
   (compress ? file.pipe(createBrotliCompress({ params: { [constants.BROTLI_PARAM_QUALITY]: 5 } })) : file).pipe(response);

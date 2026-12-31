@@ -11,18 +11,20 @@ export interface ToolListProps {
   onOpen?: (card: ToolCard) => void;
   /** Called when a link is followed, so a dialog can close. */
   onFollow?: () => void;
-  level?: 2 | 3;
+  level?: 2 | 3 | 4;
+  /** Names only, for tools that the person knows. */
+  compact?: boolean;
 }
 
-export function ToolList({ cards, onOpen, onFollow, level = 2 }: ToolListProps) {
+export function ToolList({ cards, onOpen, onFollow, level = 2, compact = false }: ToolListProps) {
   const { t, to } = useLanguage();
-  const Name = level === 2 ? "h2" : "h3";
+  const Name = `h${level}` as const;
   return (
-    <ul className="tool-list">
+    <ul className="tool-list" data-compact={compact || undefined}>
       {cards.map((card) => {
         const { name, description } = t.tools[card.slug];
         return (
-          <li key={card.slug} data-studio={card.studio}>
+          <li key={card.slug} data-slug={card.slug}>
             <ToolGlyph slug={card.slug} />
             <div>
               <Name>
@@ -32,7 +34,7 @@ export function ToolList({ cards, onOpen, onFollow, level = 2 }: ToolListProps) 
                   <Link prefetch={false} className="cover" href={to(toolPage(card.slug))} onClick={() => onFollow?.()}>{name}</Link>
                 )}
               </Name>
-              <p>{description}</p>
+              {!compact && <p>{description}</p>}
             </div>
           </li>
         );

@@ -10,8 +10,9 @@ interface PageProps {
 export const dynamicParams = false;
 export const generateStaticParams = toolParams;
 export async function generateMetadata({ params }: PageProps) {
-  const { name, description } = en.tools[(await params).slug as Slug];
-  return describe(name, description);
+  const { slug } = await params;
+  const { name, description } = en.tools[slug as Slug];
+  return describe("en", `/tools/${slug}/`, name, description);
 }
 export default async function Page({ params }: PageProps) {
   return <ToolPage slug={(await params).slug as Slug} />;
