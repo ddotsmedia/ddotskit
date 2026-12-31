@@ -1,6 +1,8 @@
 import { degrees, PDFDocument, PDFName, PDFPageLeaf } from "@cantoo/pdf-lib";
 import { describe, expect, it } from "vitest";
+import { pageNumberText } from "./pages.ts";
 import { assemblePdf, readPdf } from "./pdf.ts";
+import { isPlainJpeg, placePicture } from "./picture-pdf.ts";
 
 async function sample(widths: number[], change?: (document: PDFDocument) => void) {
   const document = await PDFDocument.create();
@@ -58,5 +60,38 @@ describe("PDF", () => {
     expect((await readPdf(signed, 100)).signed).toBe(true);
     await expect(readPdf(new Blob(["not a pdf"]), 100)).rejects.toThrow("damaged");
     await expect(readPdf(await sample([1, 2, 3]), 2)).rejects.toThrow("too-many-pages");
+  });
+});
+
+describe("additions to a PDF", () => {
+  it("numbers pages from the chosen one", () => {
+    const text = (style: "plain" | "total" | "dashes") => [0, 1, 2].map((at) => pageNumberText(at, 3, { style, firstPage: 2, start: 5 }));
+    expect([text("plain"), text("total"), text("dashes")]).toEqual([[undefined, "5", "6"], [undefined, "5 / 6", "6 / 6"], [undefined, "- 5 -", "- 6 -"]]);
+  });
+  it("locks a copy with a new password, also when the original has another one", async () => {
+    const plain = await sample([100, 110]);
+    const all = [page(0, 0), page(0, 1)];
+    const locked = await assemblePdf([{ file: plain }], all, { password: "سر 1" });
+    await expect(readPdf(locked, 100)).rejects.toThrow("locked");
+    expect(await widths(locked, "سر 1")).toEqual(["100x200", "110x200"]);
+    const again = await assemblePdf([{ file: locked, password: "سر 1" }], all, { password: "new" });
+    await expect(readPdf(again, 100, "سر 1")).rejects.toThrow("locked");
+    expect(await widths(again, "new")).toEqual(["100x200", "110x200"]);
+  });
+  it("places a picture inside the margins of a page that fits its shape", () => {
+    expect(placePicture({ width: 400, height: 200 }, { paper: "fit", margin: 0 })).toEqual({ page: { width: 300, height: 150 }, x: 0, y: 0, width: 300, height: 150 });
+    const wide = placePicture({ width: 400, height: 200 }, { paper: "a4", margin: 10 });
+    expect(wide.page).toEqual({ width: 841.89, height: 595.28 });
+    expect(wide.x).toBeCloseTo(28.35, 1);
+    expect(wide.y * 2 + wide.height).toBeCloseTo(595.28, 5);
+    expect(Math.max(...Object.values(placePicture({ width: 60_000, height: 10 }, { paper: "fit", margin: 50 }).page))).toBeLessThanOrEqual(14_400.001);
+  });
+  it("copies a JPEG only when nothing about it would be lost", () => {
+    const part = (marker: number, ...data: number[]) => [0xff, marker, 0, data.length + 2, ...data];
+    const frame = part(0xc0, 8, 0, 9, 0, 9, 3, 1, 1, 1, 2, 1, 1, 3, 1, 1);
+    const text = (value: string) => [...value].map((sign) => sign.charCodeAt(0));
+    const exif = (orientation: number) => part(0xe1, ...text("Exif\0\0MM\0*"), 0, 0, 0, 8, 0, 1, 1, 0x12, 0, 3, 0, 0, 0, 1, 0, orientation, 0, 0, 0, 0, 0, 0);
+    const jpeg = (...parts: number[][]) => new Uint8Array([0xff, 0xd8, ...parts.flat(), 0xff, 0xda, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+    expect([jpeg(frame), jpeg(exif(1), frame), jpeg(exif(6), frame), jpeg(part(0xe2, ...text("ICC_PROFILE\0")), frame), jpeg(part(0xc0, 8, 0, 9, 0, 9, 4, 1, 1, 1))].map(isPlainJpeg)).toEqual([true, true, false, false, false]);
   });
 });

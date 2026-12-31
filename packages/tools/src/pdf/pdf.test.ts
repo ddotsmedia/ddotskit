@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ReadySource } from "../runtime/workflow.ts";
-import { boardPages, mergePdfTool, movePages, reorderPdfTool, rotatePdfTool, splitPdfTool } from "./index.ts";
+import { boardPages, inOrder, mergePdfTool, movePages, pageNumbersTool, picturesToPdfTool, protectPdfTool, unlockPdfTool, reorderPdfTool, rotatePdfTool, splitPdfTool } from "./index.ts";
 import { readRanges } from "./ranges.ts";
 
 const pdf = (id: string, count: number): ReadySource => ({ id, path: `${id}.pdf`, type: "application/pdf", bytes: 1, modified: 0, pdf: { pages: Array(count).fill({ width: 1, height: 1 }), signed: false, form: false, secured: false } });
@@ -48,4 +48,31 @@ it("rotate makes copies only of files with a turned page, and reorder takes one 
   expect(rotatePdfTool.plan([pdf("a", 1), pdf("b", 1)], {}, { board }).outputs.map(({ name }) => name)).toEqual(["b-rotated.pdf"]);
   expect(reorderPdfTool.plan([pdf("a", 3)], {}, {}).outputs[0]?.name).toBe("a-reordered.pdf");
   expect(reorderPdfTool.limits.maxFiles).toBe(1);
+});
+
+describe("tools that change a whole PDF", () => {
+  const secured = (id: string): ReadySource => ({ ...pdf(id, 2), pdf: { ...pdf(id, 2).pdf!, secured: true } });
+  it("numbers only files that reach the first numbered page", () => {
+    const { outputs, problems } = pageNumbersTool.plan([pdf("a", 1), pdf("b", 3)], { ...pageNumbersTool.defaults, firstPage: 2 }, {});
+    expect(outputs).toMatchObject([{ name: "b-numbered.pdf", task: { pages: [{ page: 0 }, { page: 1 }, { page: 2 }], numbers: { firstPage: 2 } } }]);
+    expect(problems).toEqual([{ sourceId: "a", reason: "no-such-page" }]);
+  });
+  it("waits for a password, and never puts it in a recipe", () => {
+    expect(protectPdfTool.plan([pdf("a", 1)], {}, {}).outputs).toEqual([]);
+    expect(protectPdfTool.plan([pdf("a", 1)], {}, { password: "ك".repeat(64) }).outputs).toEqual([]);
+    expect(protectPdfTool.plan([pdf("a", 1)], {}, { password: "secret" }).outputs).toMatchObject([{ name: "a-protected.pdf", task: { password: "secret" } }]);
+    expect(JSON.stringify(protectPdfTool.toRecipe("id", "Name", {}))).not.toContain("secret");
+  });
+  it("unlocks only what is protected", () => {
+    const { outputs, problems } = unlockPdfTool.plan([pdf("a", 1), secured("b")], {}, {});
+    expect(outputs.map(({ name }) => name)).toEqual(["b-unlocked.pdf"]);
+    expect(problems).toEqual([{ sourceId: "a", reason: "not-protected" }]);
+  });
+});
+
+it("pictures keep the person's order, and new ones follow", () => {
+  const pictures = ["a", "b", "c"].map((id): ReadySource => ({ id, path: `${id}.jpg`, type: "image/jpeg", bytes: 1, modified: 0, image: { type: "image/jpeg", width: 4, height: 3, mayBeTransparent: false } }));
+  expect(inOrder(pictures, { order: ["gone", "c", "a"] }).map(({ id }) => id)).toEqual(["c", "a", "b"]);
+  expect(picturesToPdfTool.plan(pictures, picturesToPdfTool.defaults, { order: ["b", "a", "c"] }).outputs).toMatchObject([{ name: "pictures.pdf", inputs: ["b", "a", "c"] }]);
+  expect(picturesToPdfTool.plan(pictures.slice(0, 1), picturesToPdfTool.defaults, {}).outputs[0]!.name).toBe("a.pdf");
 });

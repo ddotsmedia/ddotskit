@@ -52,7 +52,8 @@ function probeJpeg(view: DataView): ImageInfo | undefined {
   }
 }
 
-function exifOrientation(view: DataView, start: number, end: number): number {
+/** From 1 to 8, as cameras write it. 1 means that the picture is stored the way it is shown. */
+export function exifOrientation(view: DataView, start: number, end: number): number {
   const little = text(view, start, 2) === "II";
   const directory = start + view.getUint32(start + 4, little);
   if (directory + 2 > end) return 1;

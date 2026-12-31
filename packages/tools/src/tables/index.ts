@@ -1,47 +1,17 @@
-import { delimiters, encodings } from "@ddotskit/codecs/csv";
-import { columnNames, longestName } from "@ddotskit/codecs/table";
+import { delimiters } from "@ddotskit/codecs/csv";
 import { baseName, uniqueFileNames } from "@ddotskit/engine";
 import { z } from "zod";
-import { defineTool, type Edits, type PlannedOutput, type ReadySource } from "../runtime/workflow.ts";
+import { defineTool, type Edits } from "../runtime/workflow.ts";
 import { usualKey } from "./match.ts";
-import type { ReadOptions, SheetFacts, TableTask } from "./task.ts";
+import { auto, columnList, columnsOf, csvTypes, emptyFiles, hasRows, limits, matching, output, reading, readWith, sheetOf, tableManifest, xlsx } from "./shared.ts";
+import type { TableTask } from "./task.ts";
 
 export { delimiters, encodings, type Delimiter, type Encoding } from "@ddotskit/codecs/csv";
 export { cellText, columnNames, plainNumber, type Cell } from "@ddotskit/codecs/table";
 export { usualKey } from "./match.ts";
+export { columnsOf, sheetOf } from "./shared.ts";
+export * from "./shape-tools.ts";
 export type { ComparisonFacts, SheetFacts, TableFacts } from "./task.ts";
-
-const xlsx = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
-const csvTypes = ["text/csv", "text/tab-separated-values", "text/plain"];
-
-/** Provisional limits, to be tuned with memory measurements on real phones. */
-const limits = { maxFiles: 20, maxBytesPerFile: 30_000_000, maxTotalBytes: 150_000_000, maxCells: 1_000_000, maxExpandedBytes: 300_000_000 };
-
-const tableManifest = {
-  version: 1,
-  studio: "tables" as const,
-  mode: "on-device" as const,
-  limits,
-  inspection: "table" as const,
-  worker: "tables" as const,
-};
-
-const reading = {
-  encoding: z.enum(["auto", ...encodings]),
-  delimiter: z.enum(["auto", ...delimiters]),
-};
-const matching = { header: z.boolean(), ignoreCase: z.boolean(), ignoreSpaces: z.boolean() };
-const columnList = z.array(z.string().min(1).max(longestName)).max(50);
-const auto = { encoding: "auto", delimiter: "auto" } as const;
-
-const readWith = (settings: Pick<ReadOptions, "encoding" | "delimiter">, sheet?: string): ReadOptions => ({ encoding: settings.encoding, delimiter: settings.delimiter, ...(sheet !== undefined && { sheet }) });
-const output = (source: ReadySource, name: string, type: string, task: TableTask): PlannedOutput => ({ id: `${source.id}:${JSON.stringify(task)}`, sourceId: source.id, name, type, task });
-const hasRows = ({ table }: ReadySource) => table!.sheets.some(({ rows }) => rows > 0);
-const emptyFiles = (sources: readonly ReadySource[]) => sources.filter((source) => !hasRows(source)).map(({ id }) => ({ sourceId: id, reason: "empty" as const }));
-
-/** The sheet that the person chose, or the first one. */
-export const sheetOf = ({ id, table }: Pick<ReadySource, "id" | "table">, edits: Edits): SheetFacts => table!.sheets.find(({ name }) => name === edits.sheets?.[id]) ?? table!.sheets[0]!;
-export const columnsOf = ({ first, width }: SheetFacts, header: boolean) => columnNames(first, width, header);
 
 const csvToExcelSchema = z.strictObject({ ...reading, header: z.boolean(), numbers: z.boolean() });
 export type CsvToExcelSettings = z.infer<typeof csvToExcelSchema>;

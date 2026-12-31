@@ -4,17 +4,7 @@ import { imageTypes } from "@ddotskit/tools/image";
 import { useId } from "react";
 import { useLanguage } from "../../components/language.tsx";
 import type { PanelProps } from "../ui.ts";
-import { ColourField, FormatField, QualityField, Segments, TextField } from "./fields.tsx";
-
-function Slider({ label, value, text = String(value), min, max, onChange }: { label: string; value: number; text?: string; min: number; max: number; onChange: (value: number) => void }) {
-  const id = useId();
-  return (
-    <div>
-      <label className="with-value" htmlFor={id}><h3>{label}</h3><output htmlFor={id}>{text}</output></label>
-      <input id={id} type="range" min={min} max={max} value={value} aria-valuetext={text} onChange={(event) => onChange(event.target.valueAsNumber)} />
-    </div>
-  );
-}
+import { ColourField, FormatField, QualityField, Segments, Slider, TextField } from "./fields.tsx";
 
 export function PalettePanel({ session, state: { settings } }: PanelProps<PaletteSettings>) {
   const { t } = useLanguage();

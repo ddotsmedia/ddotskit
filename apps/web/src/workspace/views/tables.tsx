@@ -7,11 +7,11 @@ import type { OutcomeProps, PanelProps } from "../ui.ts";
 import { FileBar, RemoveButton, useShownItems } from "./file-bar.tsx";
 
 /** Files keep their last facts while they are read again, so the screen stays in place. */
-const isOpen = (source: Source): source is Source & { facts: { table: NonNullable<ReadySource["table"]> } } => source.facts?.table !== undefined && (source.state === "ready" || source.state === "checking");
-const asReady = ({ id, facts }: Source) => ({ id, ...(facts?.table && { table: facts.table }) });
+export const isOpen = (source: Source): source is Source & { facts: { table: NonNullable<ReadySource["table"]> } } => source.facts?.table !== undefined && (source.state === "ready" || source.state === "checking");
+export const asReady = ({ id, facts }: Source) => ({ id, ...(facts?.table && { table: facts.table }) });
 const shownRows = 12;
 
-function Preview({ sheet, header, numbers = false, label }: { sheet: SheetFacts; header: boolean; numbers?: boolean; label: string }) {
+export function Preview({ sheet, header, numbers = false, label }: { sheet: SheetFacts; header: boolean; numbers?: boolean; label: string }) {
   const { t, say } = useLanguage();
   if (sheet.rows === 0) return <p className="hint">{t.tables.empty}</p>;
   const rows = sheet.preview.slice(header ? 1 : 0, shownRows + (header ? 1 : 0));
@@ -38,7 +38,7 @@ function CellView({ cell, numbers }: { cell: Cell; numbers: boolean }) {
   return <td data-number={isNumber || undefined}><bdi>{cellText(cell)}</bdi></td>;
 }
 
-function SheetPicker({ session, state, source, running }: Pick<PanelProps<never>, "session" | "state" | "running"> & { source: Source }) {
+export function SheetPicker({ session, state, source, running }: Pick<PanelProps<never>, "session" | "state" | "running"> & { source: Source }) {
   const { t } = useLanguage();
   const id = useId();
   const sheets = source.facts!.table!.sheets;
@@ -53,7 +53,7 @@ function SheetPicker({ session, state, source, running }: Pick<PanelProps<never>
   );
 }
 
-function FileTitle({ session, source, running, children }: { session: PanelProps<never>["session"]; source: Source; running: boolean; children: React.ReactNode }) {
+export function FileTitle({ session, source, running, children }: { session: PanelProps<never>["session"]; source: Source; running: boolean; children: React.ReactNode }) {
   return (
     <div className="table-title">
       <div>
@@ -65,7 +65,7 @@ function FileTitle({ session, source, running, children }: { session: PanelProps
   );
 }
 
-function useSizes() {
+export function useSizes() {
   const { t, say } = useLanguage();
   return (sheet: SheetFacts, header: boolean) => say(t.tables.size, { rows: say(t.counts.rows, { count: Math.max(0, sheet.rows - (header ? 1 : 0)) }), columns: say(t.counts.columns, { count: sheet.width }) });
 }

@@ -11,7 +11,7 @@ export interface ToolCard {
   slug: Slug;
   studio: Studio;
   acceptedTypes: readonly string[];
-  /** Folds the website image pack in with the tools without pretending that it is one of the 24. */
+  /** Folds the website image pack in with the tools without pretending that it is one of them. */
   outputTypes: readonly string[];
 }
 

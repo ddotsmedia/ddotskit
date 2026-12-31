@@ -6,14 +6,14 @@ import { useLanguage } from "../../components/language.tsx";
 import type { PanelProps } from "../ui.ts";
 import { Choice, Segments, Tick } from "./fields.tsx";
 
-interface Reading {
+export interface Reading {
   encoding: Encoding | "auto";
   delimiter: Delimiter | "auto";
   header: boolean;
 }
 
 /** How to read text files. Hidden when only workbooks are open, because they need none of it. */
-function ReadingFields<Settings extends Reading>({ session, state }: { session: Session<Settings>; state: Snapshot<Settings> }) {
+export function ReadingFields<Settings extends Reading>({ session, state }: { session: Session<Settings>; state: Snapshot<Settings> }) {
   const { t } = useLanguage();
   const { settings, sources } = state;
   const hasText = sources.length === 0 || sources.some(({ facts }) => facts?.table?.encoding !== undefined);
@@ -73,7 +73,7 @@ function Columns({ title, hint, names, value, onChange }: { title: string; hint:
   );
 }
 
-const namesOf = ({ sources, edits, settings }: Snapshot<{ header: boolean }>) =>
+export const namesOf = ({ sources, edits, settings }: Snapshot<{ header: boolean }>) =>
   sources.flatMap(({ id, facts }) => (facts?.table ? [columnsOf(sheetOf({ id, table: facts.table }, edits), settings.header)] : []));
 
 function MatchingFields<Settings extends Reading & { ignoreCase: boolean; ignoreSpaces: boolean }>({ session, state: { settings } }: { session: Session<Settings>; state: Snapshot<Settings> }) {

@@ -1,11 +1,11 @@
 import { workflows } from "@ddotskit/tools/catalog";
-import type { CreateZipSettings, ExtractZipSettings, RenameSettings } from "@ddotskit/tools/files";
-import type { CompressSettings, ConvertSettings, CropSettings, ResizeSettings } from "@ddotskit/tools/image";
+import type { CreateZipSettings, ExtractZipSettings, RenameSettings, ChecksumSettings } from "@ddotskit/tools/files";
+import type { CompressSettings, ConvertSettings, CropSettings, ResizeSettings, TurnSettings, WatermarkSettings } from "@ddotskit/tools/image";
 import type { PackSettings } from "@ddotskit/tools/website-pack";
-import type { SplitSettings } from "@ddotskit/tools/pdf";
-import type { CompareSettings, CsvToExcelSettings, ExcelToCsvSettings, UniqueSettings } from "@ddotskit/tools/tables";
-import type { CompareJsonSettings, FormatSettings, JsonToCsvSettings, ValidateSettings } from "@ddotskit/tools/data";
-import type { ContrastSettings, FaviconSettings, PaletteSettings, SocialSettings } from "@ddotskit/tools/design";
+import type { PageNumbersSettings, PicturesToPdfSettings, SplitSettings } from "@ddotskit/tools/pdf";
+import type { CompareSettings, CsvToExcelSettings, ExcelToCsvSettings, UniqueSettings, ChooseColumnsSettings, JoinSettings, SplitTableSettings } from "@ddotskit/tools/tables";
+import type { CompareJsonSettings, EncodeSettings, FormatSettings, JsonToCsvSettings, ValidateSettings } from "@ddotskit/tools/data";
+import type { ContrastSettings, FaviconSettings, PaletteSettings, QrSettings, SocialSettings } from "@ddotskit/tools/design";
 import type { Recipe } from "@ddotskit/engine";
 import type { Language } from "../components/language.tsx";
 import type { Slug } from "../components/tool-cards.ts";
@@ -34,6 +34,16 @@ const summaries: { [slug in Slug]?: (settings: never, language: Language) => str
   "contrast-checker": ({ text, background }: ContrastSettings) => `\u2066${text} / ${background}\u2069`,
   "favicon-generator": ({ name }: FaviconSettings) => `\u2068${name}\u2069`,
   "social-media-images": ({ sizes, format }: SocialSettings, { t }) => `${sizes.map((size) => t.social.names[size]).join(", ")}, ${formatNames[format]}`,
+  "rotate-images": ({ turn, flipX, flipY }: TurnSettings, { t }) => [turn !== 0 && `\u2066${turn}°\u2069`, flipX && t.turn.flipX, flipY && t.turn.flipY].filter(Boolean).join(", ") || t.turn.none,
+  "watermark-images": ({ text }: WatermarkSettings) => `\u2068${text}\u2069`,
+  "file-checksums": ({ algorithm }: ChecksumSettings) => algorithm,
+  "images-to-pdf": ({ paper, margin }: PicturesToPdfSettings, { t, say }) => `${paper === "fit" ? t.paper.fit : paper === "a4" ? "A4" : "Letter"}, ${say(t.paper.millimetres, { count: margin })}`,
+  "number-pdf-pages": ({ place, style }: PageNumbersSettings, { t }) => `${t.places[place]}, ${t.numbers.styles[style]}`,
+  "join-tables": ({ format }: JoinSettings) => format.toUpperCase(),
+  "split-table": ({ column, format }: SplitTableSettings, { t }) => `${column === "" ? t.splitTable.first : `\u2068${column}\u2069`}, ${format.toUpperCase()}`,
+  "choose-columns": ({ columns }: ChooseColumnsSettings, { t }) => (columns.length > 0 ? columns.map((name) => `\u2068${name}\u2069`).join(", ") : t.columns.all),
+  "encode-text": ({ code, direction }: EncodeSettings, { t }) => `${t.encode[direction]}, ${t.encode.codes[code]}`,
+  "qr-code": ({ colour, background }: QrSettings) => `\u2066${colour} / ${background}\u2069`,
   "extract-zip": ({ keepFolders }: ExtractZipSettings, { t }) => (keepFolders ? t.extract.keepFolders : t.extract.keepFoldersHint),
 };
 

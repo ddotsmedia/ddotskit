@@ -1,4 +1,5 @@
-import { degrees, PDFArray, PDFDict, PDFDocument, PDFName, PDFRef, PDFStream, type PDFObject, type PDFPage } from "@cantoo/pdf-lib";
+import { degrees, PDFArray, PDFDict, PDFDocument, PDFName, PDFRef, PDFStream, rgb, StandardFonts, type PDFObject, type PDFPage } from "@cantoo/pdf-lib";
+import { pageNumberText, type PageNumbers } from "./pages.ts";
 
 export interface PdfFacts {
   /** Sizes as the page is shown, before any new turn. */
@@ -73,6 +74,45 @@ export interface PageChoice {
   turn: number;
 }
 
+const pageMargin = 28;
+
+/** Writes the numbers where a reader sees the edge of the page, also on pages that are stored on their side. */
+async function addNumbers(document: PDFDocument, numbers: PageNumbers) {
+  const font = await document.embedFont(StandardFonts.Helvetica);
+  const pages = document.getPages();
+  pages.forEach((page, at) => {
+    const text = pageNumberText(at, pages.length, numbers);
+    if (text === undefined) return;
+    const box = page.getCropBox();
+    const turn = quarter(page.getRotation().angle);
+    const [width, height] = turn % 180 === 0 ? [box.width, box.height] : [box.height, box.width];
+    const long = font.widthOfTextAtSize(text, numbers.size);
+    const margin = Math.min(pageMargin, width / 10, height / 10);
+    const { place } = numbers;
+    const right = place.endsWith("w") ? margin : place.endsWith("e") ? width - margin - long : (width - long) / 2;
+    const up = place.startsWith("n") ? height - margin - numbers.size * 0.72 : margin;
+    const [x, y] = turn === 0 ? [right, up] : turn === 90 ? [box.width - up, right] : turn === 180 ? [box.width - right, box.height - up] : [up, box.height - right];
+    page.drawText(text, { x: box.x + x, y: box.y + y, size: numbers.size, font, color: rgb(0.15, 0.15, 0.15), rotate: degrees(turn) });
+  });
+}
+
+function lock(document: PDFDocument, password: string) {
+  const options = { userPassword: password, ownerPassword: password, algorithm: "AES-256" } as const;
+  try {
+    document.encrypt(options);
+  } catch {
+    // The archive format PDF/A does not allow passwords, so the copy no longer claims to follow it.
+    document.catalog.delete(PDFName.of("Metadata"));
+    document.encrypt(options);
+  }
+}
+
+export interface PdfExtras {
+  numbers?: PageNumbers;
+  /** Needed to open the new file. */
+  password?: string;
+}
+
 /** Hangs the pages on the root of the page tree in a new order. They stay the same objects, so links and fields still find them. */
 function reorder(document: PDFDocument, order: readonly PDFPage[]) {
   const root = document.catalog.Pages();
@@ -122,7 +162,7 @@ function dropSignatures({ context, catalog }: PDFDocument) {
 }
 
 /** Builds a new document from pages of others, then reopens it and compares it with the plan. */
-export async function assemblePdf(inputs: readonly { file: Blob; password?: string }[], pages: readonly PageChoice[]): Promise<Blob> {
+export async function assemblePdf(inputs: readonly { file: Blob; password?: string }[], pages: readonly PageChoice[], { numbers, password }: PdfExtras = {}): Promise<Blob> {
   const opened = await Promise.all(inputs.map(async ({ file, password }) => (await openPdf(file, password)).document));
   opened.forEach(dropSignatures);
   const [only] = opened;
@@ -151,10 +191,23 @@ export async function assemblePdf(inputs: readonly { file: Blob; password?: stri
     expected.push(turned % 180 === 0 ? { width, height } : { width: height, height: width });
     if (turned !== 0) made[at]!.setRotation(degrees(quarter(made[at]!.getRotation().angle + turned)));
   });
-  const content = new Blob([(await target.save({ rewrite: true, updateFieldAppearances: false })) as Uint8Array<ArrayBuffer>], { type: "application/pdf" });
-  const { document, secured } = await openPdf(content);
-  const found = pageSizes(document);
-  const matches = !secured && found.length === expected.length && found.every(({ width, height }, at) => Math.abs(width - expected[at]!.width) < 0.01 && Math.abs(height - expected[at]!.height) < 0.01);
+  if (numbers) await addNumbers(target, numbers);
+  if (password !== undefined) lock(target, password);
+  return finishPdf(target, expected, password);
+}
+
+/** Writes the file, reopens it and compares it with the plan. */
+export async function finishPdf(document: PDFDocument, expected: readonly { width: number; height: number }[], password?: string): Promise<Blob> {
+  const content = new Blob([(await document.save({ rewrite: true, updateFieldAppearances: false })) as Uint8Array<ArrayBuffer>], { type: "application/pdf" });
+  const reopened = await openPdf(content, password);
+  const found = pageSizes(reopened.document);
+  const near = (a: number, b: number) => Math.abs(a - b) < 0.01;
+  const matches = reopened.secured === (password !== undefined) && found.length === expected.length && found.every(({ width, height }, at) => near(width, expected[at]!.width) && near(height, expected[at]!.height));
   if (!matches) throw new PdfError("damaged");
+  if (password !== undefined) {
+    // A file that opens for everyone would be worse than no file.
+    const open = await openPdf(content).then(() => true, () => false);
+    if (open) throw new PdfError("damaged");
+  }
   return content;
 }

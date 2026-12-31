@@ -55,9 +55,9 @@ for (const part of ["cmaps", "standard_fonts", "wasm"]) cpSync(join(pdfjs, part)
 const encoder = readFileSync(join(dirname(require.resolve("@jsquash/webp/encode.js")), "codec/enc/webp_enc_simd.wasm"));
 
 // Licences require their notices to travel with the code and fonts.
-const shipped = new Map(["next", "react", "react-dom", "zod", "idb", "fflate", "@jsquash/webp", "pdfjs-dist", "@fontsource-variable/anek-latin", "@fontsource/ibm-plex-sans-arabic"].map((name) => [name, join(root, "node_modules", name)]));
+const shipped = new Map(["next", "react", "react-dom", "zod", "idb", "fflate", "@jsquash/webp", "pdfjs-dist", "uqr", "@fontsource-variable/anek-latin", "@fontsource/ibm-plex-sans-arabic"].map((name) => [name, join(root, "node_modules", name)]));
 for (const path of inputs) {
-  const [, folder, name] = /^(.*node_modules\/((?:@[^/]+\/)?[^/]+))\//.exec(path) ?? [];
+  const [, folder, name] = /^(.*node_modules\/((?:@[^/]+\/)?[^/]+))\//.exec(path.replaceAll("\\", "/")) ?? [];
   if (name && !shipped.has(name)) shipped.set(name, resolve(folder));
 }
 const notices = [...shipped].map(([name, folder]) => {
@@ -71,7 +71,8 @@ const notices = [...shipped].map(([name, folder]) => {
 writeFileSync(join(root, "public/licenses.txt"), notices.join(`\n${"-".repeat(72)}\n\n`));
 
 const [mode = "build"] = process.argv.slice(2);
-execFileSync("next", [mode], {
+// Started through Node.js itself, because Windows cannot run the `next` command file this way.
+execFileSync(process.execPath, [join(root, "node_modules/next/dist/bin/next"), mode], {
   cwd: root,
   stdio: "inherit",
   env: {

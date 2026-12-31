@@ -37,6 +37,10 @@ interface UiParts<Settings> {
   standalone?: boolean;
   /** Several outputs per file, or a ZIP is the point, so one file is never offered on its own. */
   alwaysZip?: boolean;
+  /** Has nothing that could be undone. */
+  fixed?: boolean;
+  /** Fetches what the tool shows once files are open, so that it is there at once. */
+  load?: () => Promise<unknown>;
 }
 
 export type ToolUi = UiParts<unknown>;

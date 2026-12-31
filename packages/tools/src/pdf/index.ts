@@ -5,6 +5,7 @@ import { boardPages, pdfManifest, pdfName, pdfOutput } from "./shared.ts";
 import { readRanges, type PageRange } from "./ranges.ts";
 
 export { boardPages, movePages } from "./shared.ts";
+export * from "./change.ts";
 
 /** Which pages go where is a choice about files on screen, so these tools have nothing to set. */
 const nothing = z.strictObject({});

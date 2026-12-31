@@ -14,12 +14,12 @@ const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 const markOf = (at: number) => letters[at] ?? String(at + 1);
 const same = (a: PageRef, b: PageRef) => a.source === b.source && a.page === b.page;
 
-function useOpenDocuments(sources: readonly Source[]) {
+export function useOpenDocuments(sources: readonly Source[]) {
   useEffect(() => keepOnly(sources.map(({ file }) => file)), [sources]);
   useEffect(() => () => keepOnly([]), []);
 }
 
-function PdfFiles({ session, state, running, onSelect }: Pick<PanelProps<never>, "session" | "state" | "running"> & { onSelect?: (sourceId: string) => void }) {
+export function PdfFiles({ session, state, running, protects = false, onSelect }: Pick<PanelProps<never>, "session" | "state" | "running"> & { protects?: boolean; onSelect?: (sourceId: string) => void }) {
   const { t, say } = useLanguage();
   const ready = state.sources.filter(isReady);
   const pages = ready.reduce((sum, { facts }) => sum + facts!.pdf!.pages.length, 0);
@@ -37,13 +37,13 @@ function PdfFiles({ session, state, running, onSelect }: Pick<PanelProps<never>,
           </li>
         ))}
       </ul>
-      <Losses state={state} />
+      <Losses state={state} protects={protects} />
     </section>
   );
 }
 
 /** What a new copy cannot carry over. Said before anything is made. */
-function Losses({ state }: { state: Snapshot<unknown> }) {
+function Losses({ state, protects }: { state: Snapshot<unknown>; protects: boolean }) {
   const { t, say } = useLanguage();
   const lines = state.sources.filter(isReady).flatMap((source) => {
     const facts = source.facts!.pdf!;
@@ -51,7 +51,7 @@ function Losses({ state }: { state: Snapshot<unknown> }) {
     const file = `\u2068${source.path}\u2069`;
     return [
       facts.signed && say(t.pdf.signed, { file }),
-      facts.secured && say(t.pdf.secured, { file }),
+      facts.secured && !protects && say(t.pdf.secured, { file }),
       facts.form && outputs.some((output) => !keepsDocument(output, facts.pages.length)) && say(t.pdf.form, { file }),
     ].filter((line) => line !== false);
   });

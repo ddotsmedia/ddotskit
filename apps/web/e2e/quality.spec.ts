@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { addFiles, edge, make, outcome, photographs } from "./pack.ts";
 
-const tools = ["resize-images", "crop-images", "convert-images", "compress-images", "rename-files", "find-duplicate-files", "create-zip", "extract-zip", "merge-pdf", "split-pdf", "rotate-pdf", "reorder-pdf", "csv-to-excel", "excel-to-csv", "remove-duplicate-rows", "compare-tables", "format-json", "validate-json", "compare-json", "json-to-csv", "image-palette", "contrast-checker", "favicon-generator", "social-media-images"];
+const tools = ["resize-images", "crop-images", "convert-images", "compress-images", "rename-files", "find-duplicate-files", "create-zip", "extract-zip", "merge-pdf", "split-pdf", "rotate-pdf", "reorder-pdf", "csv-to-excel", "excel-to-csv", "remove-duplicate-rows", "compare-tables", "format-json", "validate-json", "compare-json", "json-to-csv", "image-palette", "contrast-checker", "favicon-generator", "social-media-images", "rotate-images", "watermark-images", "file-checksums", "images-to-pdf", "number-pdf-pages", "protect-pdf", "remove-pdf-password", "join-tables", "split-table", "choose-columns", "encode-text", "qr-code"];
 const pages = ["/", "/tools/", "/website-image-pack/", ...tools.map((slug) => `/tools/${slug}/`), "/recipes/", "/privacy/", "/settings/", "/offline/"];
 
 async function expectAccessible(page: Page) {
@@ -31,8 +31,9 @@ for (const [colorScheme, prefix] of [["light", ""], ["dark", "/ar"], ["dark", ""
   }
 }
 
-// The contrast checker takes no files. The tests of its page above already see all of it.
-for (const slug of tools.filter((slug) => slug !== "contrast-checker")) {
+// These take no files. The tests of their pages above already see them.
+const withoutFiles = ["contrast-checker", "encode-text", "qr-code"];
+for (const slug of tools.filter((slug) => !withoutFiles.includes(slug))) {
   test(`${slug} is accessible with sample files open`, async ({ page }) => {
     await page.goto(`/tools/${slug}/`);
     await page.getByRole("button", { name: "Try it with sample files" }).click();
@@ -40,6 +41,11 @@ for (const slug of tools.filter((slug) => slug !== "contrast-checker")) {
     if (slug === "rotate-pdf") {
       await page.getByRole("button", { name: "Select all" }).click();
       await page.getByRole("button", { name: "Turn right" }).click();
+    }
+    if (slug === "protect-pdf") for (const label of ["Password", "The same password again"]) await page.getByLabel(label, { exact: true }).fill("dots 2026");
+    if (slug === "remove-pdf-password") {
+      await page.getByLabel("Password for this file").fill("dots");
+      await page.getByRole("button", { name: "Unlock" }).click();
     }
     await expect(primary).toBeEnabled();
     await expectAccessible(page);
@@ -63,6 +69,16 @@ test("an error in JSON is accessible, and so is the box that corrects it", async
   await expectAccessible(page);
   await page.getByRole("button", { name: "Edit text of pasted.json" }).click();
   await expect(page.getByLabel("Edit text")).toHaveValue('{"a": 1 "b": 2}');
+  await expectAccessible(page);
+  await expectNoSideways(page);
+});
+
+test("a finished QR code and its Wi-Fi form are accessible", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto("/tools/qr-code/");
+  await page.getByRole("radio", { name: "Wi-Fi" }).check();
+  await page.getByLabel("Network name").fill("Guests");
+  await expect(page.getByAltText("The finished QR code")).toBeVisible();
   await expectAccessible(page);
   await expectNoSideways(page);
 });
@@ -113,7 +129,7 @@ test("pages stay within their JavaScript budgets", async ({ page, browserName })
   session.on("Network.loadingFinished", ({ requestId, encodedDataLength }) => {
     if (scripts.has(requestId)) bytes += encodedDataLength;
   });
-  for (const [address, budget] of [["/", 200_000], ["/website-image-pack/", 230_000], ["/tools/crop-images/", 230_000], ["/tools/merge-pdf/", 230_000], ["/tools/compare-tables/", 230_000]] as const) {
+  for (const [address, budget] of [["/", 200_000], ["/website-image-pack/", 230_000], ["/tools/crop-images/", 230_000], ["/tools/merge-pdf/", 230_000], ["/tools/compare-tables/", 230_000], ["/tools/qr-code/", 230_000], ["/tools/protect-pdf/", 230_000]] as const) {
     bytes = 0;
     await page.goto(address, { waitUntil: "networkidle" });
     test.info().annotations.push({ type: "weight", description: `${address} ${Math.round(bytes / 1000)} kB` });

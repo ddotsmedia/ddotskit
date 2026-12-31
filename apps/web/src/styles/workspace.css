@@ -360,3 +360,79 @@ textarea { width: 100%; padding: 12px 14px; color: var(--ink); background: var(-
   .frame { grid-column: 1 / -1 !important; }
   .frame[data-size="story"] > button, .frame[data-size="pin"] > button { max-width: 260px; justify-self: center; }
 }
+
+/* Places on a page or picture */
+.place-map { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; max-width: 216px; margin-block-start: 8px; padding: 6px; border: 1.5px solid var(--control); border-radius: var(--radius-control); }
+.place-map label { position: relative; display: grid; place-items: center; min-height: 44px; border-radius: 8px; cursor: pointer; }
+.place-map label:hover { background: var(--canvas); }
+.place-map input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: inherit; }
+.place-map span { width: 12px; height: 12px; border: 2px solid var(--control); border-radius: 50%; }
+.place-map input:checked + span { width: 20px; height: 20px; border-color: var(--action); background: var(--action); }
+.place-map label:has(:focus-visible) { outline: 3px solid var(--action); }
+
+/* Turning and marking pictures */
+.turning, .sheets { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(168px, 100%), 1fr)); gap: 12px; }
+.turning button { display: grid; justify-items: center; gap: 6px; width: 100%; height: 100%; padding: 12px; border: 2px solid transparent; border-radius: 14px; background: var(--canvas); font-weight: 400; }
+.turning button:hover { border-color: var(--action); }
+.turn-frame { display: grid; place-items: center; width: 100%; aspect-ratio: 1; }
+.turn-frame img { max-width: 100%; max-height: 100%; min-height: 0; transition: transform 0.25s; }
+.turn-frame { grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
+.turning li[data-unchanged] .turn-frame { opacity: 0.55; }
+.turn-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
+.turning small { color: var(--ink-soft); font-size: 14px; }
+.marked canvas { display: block; max-width: 100%; max-height: 66vh; margin-inline: auto; background: repeating-conic-gradient(var(--line) 0 25%, var(--surface) 0 50%) 0 0 / 20px 20px; }
+.marked figcaption { margin-block-start: 10px; text-align: center; }
+
+/* Pictures on pages, and numbers on pages */
+.sheets { list-style: none; margin: 0; padding: 0; }
+.sheets li { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 8px; min-width: 0; padding: 14px 10px 10px; border-radius: 14px; background: var(--canvas); }
+.sheets .thumb { height: 150px; grid-template: 150px / minmax(0, 1fr); }
+.sheets .row { flex-wrap: nowrap; gap: 4px; justify-content: center; }
+.sheets .row button { width: 44px; padding: 0; }
+.sheets .row button:first-child, .sheets .row button:nth-child(2) { background: var(--surface); }
+.picture-sheet { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); box-sizing: border-box; max-width: 100%; max-height: 150px; background: #fff; box-shadow: 0 1px 2px #17163633, 0 4px 14px #1716361f; }
+.picture-sheet[style*="height: 100%"] { height: 150px !important; }
+.picture-sheet img { width: 100%; height: 100%; min-width: 0; min-height: 0; object-fit: contain; }
+[dir="rtl"] .arrow { transform: scaleX(-1); }
+.thumb > * { grid-area: 1 / 1; }
+.thumb-over { position: relative; z-index: 1; pointer-events: none; }
+.page-number { position: absolute; padding: 0 5px; border-radius: 8px; background: #6042de; color: #fff; font-size: 11px; font-weight: 700; line-height: 16px; white-space: nowrap; }
+.page-number[data-place^="n"] { top: 5px; }
+.page-number[data-place^="s"] { bottom: 5px; }
+.page-number[data-place$="w"] { left: 5px; }
+.page-number[data-place$="e"] { right: 5px; }
+.page-number:is([data-place="n"], [data-place="s"]) { left: 50%; transform: translateX(-50%); }
+.pages li > small { display: block; margin-block-start: 6px; text-align: center; }
+.password-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 16px; max-width: 640px; }
+.password-pair label { display: block; margin-block-end: 6px; }
+
+/* Columns in order */
+.ordering { display: grid; gap: 2px; max-height: 420px; margin-block-start: 8px; overflow-y: auto; }
+.ordering li { display: flex; gap: 2px; align-items: center; min-height: 40px; }
+.ordering .tick { flex: 1; min-width: 0; align-items: center; min-height: 40px; overflow-wrap: anywhere; }
+.ordering .tick input { margin: 0 0 0 4px; }
+.ordering button { flex: none; width: 36px; min-height: 36px; padding: 0; border-color: transparent; }
+.name-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-block-start: 12px; }
+.name-chips li { display: flex; gap: 8px; align-items: baseline; padding: 6px 14px; border-radius: 18px; background: var(--canvas); overflow-wrap: anywhere; }
+.name-chips li[data-partial] { background: none; box-shadow: inset 0 0 0 1.5px var(--control); }
+.name-chips small { color: var(--ink-soft); font-size: 14px; }
+
+/* Checksums */
+.hashes { display: grid; gap: 12px; }
+.hashes li { display: grid; gap: 8px; padding-block-start: 14px; border-block-start: 1px solid var(--line); }
+.hashes li > div:first-child { display: flex; gap: 12px; align-items: center; }
+.hashes strong { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.hashes small { color: var(--ink-soft); font-size: 14px; }
+.hashes code { padding: 10px 14px; border-radius: var(--radius-control); background: var(--canvas); font: 14px/1.6 var(--font-code); overflow-wrap: anywhere; text-align: left; }
+.hashes .row { gap: 8px 18px; align-items: center; }
+.mark-none { display: inline-block; flex: none; width: 13px; height: 13px; border: 2px solid var(--control); border-radius: 50%; }
+
+/* Text and codes */
+.exchange { gap: 20px; }
+.exchange textarea { margin-block-start: 8px; }
+.exchange .error:empty { display: none; }
+.qr { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 20px; align-items: start; }
+.qr-code { display: grid; place-items: center; min-height: 300px; padding: 20px; border-radius: 14px; background: var(--canvas); text-align: center; }
+.qr-code img { width: min(100%, 320px); height: auto; image-rendering: pixelated; }
+.qr-result .stack, .qr-result [role="status"] { display: grid; gap: 8px; }
+.qr-result [role="status"]:empty { display: none; }

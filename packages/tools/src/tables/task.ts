@@ -31,6 +31,10 @@ export type TableTask = { kind: "table"; read: ReadOptions } & (
   | { make: "workbook"; header: boolean; numbers: boolean }
   | { make: "csv"; csv: CsvOptions }
   | { make: "unique"; rule: UniqueRule; keptRows: number[]; format: "xlsx" | "csv" }
+  | { make: "joined"; others: ReadOptions[]; names: string[]; origin: boolean; header: boolean; numbers: boolean; format: "xlsx" | "csv" }
+  | { make: "part"; column: string; value: string; header: boolean; numbers: boolean; format: "xlsx" | "csv" }
+  | { make: "sheets"; column: string; header: boolean; numbers: boolean }
+  | { make: "columns"; columns: string[]; header: boolean; numbers: boolean; format: "xlsx" | "csv" }
   | { make: "comparison"; readSecond: ReadOptions; rule: CompareRule; names: [string, string] }
 );
 
@@ -55,6 +59,8 @@ export interface TableFacts {
   /** What was used to read a text file. */
   encoding?: Encoding;
   delimiter?: Delimiter;
+  /** The values of one column, with how many rows hold each. */
+  groups?: { missing: boolean; values: { value: string; rows: number }[] };
   /** Rows that appear more than once. The first row of each group is the one that stays. */
   repeated?: { count: number; groups: RepeatedRow[][]; missing: string[] };
 }

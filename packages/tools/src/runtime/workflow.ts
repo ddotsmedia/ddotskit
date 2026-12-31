@@ -1,13 +1,17 @@
-import type { Area } from "@ddotskit/codecs/image";
+import type { Area, Turning } from "@ddotskit/codecs/image";
 import type { ImageInfo, ImageType } from "@ddotskit/codecs/probe";
 import type { SchemaProblem } from "@ddotskit/codecs/json-schema";
-import type { PageChoice, PdfFacts } from "@ddotskit/codecs/pdf";
+import type { Mark } from "@ddotskit/codecs/mark";
+import type { PageChoice, PdfExtras, PdfFacts } from "@ddotskit/codecs/pdf";
+import type { PictureLayout } from "@ddotskit/codecs/picture-pdf";
 import type { Swatch } from "@ddotskit/codecs/palette";
 import type { ArchiveEntry } from "@ddotskit/codecs/zip";
 import type { Recipe } from "@ddotskit/engine";
 import { recipeSchemaVersion } from "@ddotskit/engine";
 import { manifestSchema, type Limits, type ManifestData } from "@ddotskit/registry";
 import { z } from "zod";
+import type { QrContent } from "../design/qr.ts";
+import type { Checksum } from "../files/checksums.ts";
 import type { JsonFacts, JsonInspect, JsonTask } from "../data/task.ts";
 import type { TableFacts, TableTask, UniqueRule } from "../tables/task.ts";
 
@@ -19,6 +23,9 @@ export type Task =
   | {
       kind: "image";
       area?: Area;
+      turned?: Turning;
+      /** Text drawn over the picture. */
+      mark?: Mark;
       width: number;
       height: number;
       format: ImageType;
@@ -39,7 +46,9 @@ export type Task =
   /** Text that the plan already knows in full. */
   | { kind: "text"; text: string; type: string }
   | { kind: "entry"; entry: ArchiveEntry }
-  | { kind: "pdf"; pages: PageChoice[] }
+  | ({ kind: "pdf"; pages: PageChoice[] } & PdfExtras)
+  /** One page for each input. */
+  | { kind: "pictures"; layout: PictureLayout }
   | TableTask
   | JsonTask;
 
@@ -49,7 +58,7 @@ export type Inspection = "none" | "image" | "palette" | "content" | "archive" | 
 export interface Facts {
   image?: ImageInfo;
   palette?: Swatch[];
-  /** SHA-256 of the whole file. */
+  /** SHA-256 of the whole file, or the checksum that the tool asked for. */
   fingerprint?: string;
   entries?: ArchiveEntry[];
   pdf?: PdfFacts;
@@ -88,6 +97,17 @@ export interface Edits {
   frames?: Record<string, Record<string, Frame>>;
   /** Compares the second file with the first. */
   swapped?: boolean;
+  /** Extra clockwise degrees for single pictures. */
+  turns?: Record<string, number>;
+  /** File ids in the person's order. */
+  order?: string[];
+  /** For the new files. It stays in memory and is never written anywhere else. */
+  password?: string;
+  /** Checksums that the files should have, as they were pasted. */
+  expected?: string;
+  /** What the person typed into a tool that works without files. */
+  text?: string;
+  qr?: QrContent;
 }
 
 export interface ReadySource extends Facts {
@@ -113,7 +133,7 @@ export interface PlannedOutput {
   task?: Task;
 }
 
-export type PlanProblem = "too-small" | "unsafe-path" | "encrypted" | "link" | "method" | "page-range" | "missing-columns" | "missing-list" | "empty" | "invalid-json" | "transparent" | SchemaProblem;
+export type PlanProblem = "too-small" | "unsafe-path" | "encrypted" | "link" | "method" | "page-range" | "missing-columns" | "missing-list" | "empty" | "invalid-json" | "transparent" | "no-such-page" | "not-protected" | "too-many-values" | SchemaProblem;
 
 export interface Plan {
   outputs: PlannedOutput[];
@@ -122,7 +142,7 @@ export interface Plan {
 }
 
 export type WorkerKind = "files" | "pdf" | "tables" | "data";
-export type InspectOptions = Partial<Pick<TableTask, "read">> & { unique?: UniqueRule; palette?: { count: number }; json?: JsonInspect };
+export type InspectOptions = Partial<Pick<TableTask, "read">> & { unique?: UniqueRule; groups?: { column: string; header: boolean }; checksum?: Checksum; palette?: { count: number }; json?: JsonInspect };
 
 /** Everything the shared workspace needs to run a tool or a fixed series of tools. */
 export interface Workflow<Settings = unknown> {

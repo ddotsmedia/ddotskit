@@ -126,6 +126,16 @@ export function QualityField({ value, hint, onChange }: { value: number; hint?: 
   );
 }
 
+export function Slider({ label, value, text = String(value), min, max, onChange }: { label: string; value: number; text?: string; min: number; max: number; onChange: (value: number) => void }) {
+  const id = useId();
+  return (
+    <div>
+      <label className="with-value" htmlFor={id}><h3>{label}</h3><output htmlFor={id}>{text}</output></label>
+      <input id={id} type="range" min={min} max={max} value={value} aria-valuetext={text} onChange={(event) => onChange(event.target.valueAsNumber)} />
+    </div>
+  );
+}
+
 export function Choice<Value extends string>({ label, value, options, onChange }: { label: string; value: Value; options: readonly { value: Value; label: string }[]; onChange: (value: Value) => void }) {
   const id = useId();
   return (

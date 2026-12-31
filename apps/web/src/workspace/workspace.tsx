@@ -79,6 +79,9 @@ export function Workspace({ slug }: { slug: Slug }) {
     return () => removeEventListener("beforeunload", warn);
   }, [unsaved]);
 
+  // A failure here changes nothing. The part is asked for again when it is needed.
+  useEffect(() => void ui.load?.().catch(() => undefined), [ui]);
+
   const add = useCallback(
     (files: AddedFile[]) => {
       setNotice(undefined);
@@ -121,7 +124,7 @@ export function Workspace({ slug }: { slug: Slug }) {
         <h1>{text.name}</h1>
         <p className="local"><i />{t.work.local}</p>
         <button type="button" className="favourite" aria-pressed={favourite} disabled={!started} onClick={() => toggleFavourite(slug)}><i aria-hidden="true" />{t.work.favourite}</button>
-        {(Settings || ui.kind === "documents") && (
+        {(Settings || ui.kind === "documents") && !ui.fixed && (
           <div className="tools">
             <button type="button" disabled={running || !state.canUndo} onClick={() => session.undo()}>{t.work.undo}</button>
             <button type="button" disabled={running || !state.canRedo} onClick={() => session.redo()}>{t.work.redo}</button>

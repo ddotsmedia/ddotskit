@@ -1,12 +1,12 @@
 "use client";
 import type { Source } from "@ddotskit/tools/runtime";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { drawPage } from "../pdf-pages.ts";
 
 export const thumbSize = 132;
 
 /** A drawing of one page. Its outline shows at once, and the content follows when it scrolls into view. */
-export function PageThumb({ source, page, turn = 0 }: { source: Source; page: number; turn?: number }) {
+export function PageThumb({ source, page, turn = 0, children }: { source: Source; page: number; turn?: number; children?: ReactNode }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [drawn, setDrawn] = useState(false);
   const { file, password, facts } = source;
@@ -37,6 +37,7 @@ export function PageThumb({ source, page, turn = 0 }: { source: Source; page: nu
   return (
     <span className="thumb">
       <canvas ref={canvas} aria-hidden="true" data-drawn={drawn || undefined} style={{ width: Math.max(8, width * scale), height: Math.max(8, height * scale), transform: turn ? `rotate(${turn}deg)` : undefined }} />
+      {children && <span className="thumb-over" style={{ width: Math.max(8, width * scale), height: Math.max(8, height * scale) }}>{children}</span>}
     </span>
   );
 }
