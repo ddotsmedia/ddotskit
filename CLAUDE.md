@@ -6,4 +6,6 @@
 - `packages/engine`, `registry`, `tools` and `codecs` must not import React, Next.js or website code. Lint enforces this.
 - Code must run without `eval`. Keep Zod in `jitless` mode.
 - `minimumReleaseAge` blocks packages younger than three days. Pick an older version instead of adding an exception.
+- Run `pnpm e2e` after changing the website, a tool or a codec.
+- Every visible text goes in both `apps/web/src/i18n/en.ts` and `ar.ts`.
 - Run `pnpm check` before committing, and `pnpm trials` after changing anything in `trials` or a library it covers.

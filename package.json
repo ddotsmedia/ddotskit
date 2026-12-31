@@ -9,12 +9,17 @@
     "lint": "eslint .",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
+    "dev": "pnpm --filter @ddotskit/web dev",
+    "build": "pnpm --filter @ddotskit/web build",
+    "preview": "pnpm --filter @ddotskit/web preview",
+    "e2e": "pnpm --filter @ddotskit/web e2e",
     "storybook": "pnpm --filter @ddotskit/ui storybook",
     "trials": "pnpm --filter @ddotskit/trials trials"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
     "eslint": "10.17.0",
+    "eslint-plugin-react-hooks": "7.1.1",
     "turbo": "2.11.17",
     "typescript": "6.0.3",
     "typescript-eslint": "8.77.0"
