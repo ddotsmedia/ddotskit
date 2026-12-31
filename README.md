@@ -12,6 +12,7 @@ You need Node 24 and pnpm 12.
 pnpm install
 pnpm dev         # the website, for development
 pnpm build && pnpm preview   # the website with its security headers
+pnpm admin       # the admin panel, see docs/admin-panel.md
 pnpm check       # lint, types and tests
 pnpm storybook   # design components
 pnpm --filter @ddotskit/design build   # then open design/out/index.html
@@ -33,6 +34,8 @@ Set `SITE_URL` when building for a real domain. Without it, search engines are a
 | Folder | Contents |
 |---|---|
 | `apps/web` | The website |
+| `apps/admin` | The [admin panel](docs/admin-panel.md) of the owner |
+| `packages/site` | The settings that the panel publishes and the website reads |
 | `packages/tools` | Every tool, and the engine and workers that run them |
 | `packages/codecs` | Reading, writing and checking images, ZIP files, PDFs, tables, JSON and colours |
 | `packages/fixtures` | Synthetic test images and the website's sample files |

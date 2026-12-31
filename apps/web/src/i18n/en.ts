@@ -71,6 +71,7 @@ export const en = {
     studio: "Studio",
     all: "All",
     own: "Your tools",
+    featured: "Picked for you to try",
     studios: { image: "Image", files: "Files", pdf: "PDF", tables: "Tables", developer: "Developer", design: "Design" },
     found: forms({ one: "{count} tool", other: "{count} tools" }),
     none: "No tool matches “{query}”.",
@@ -1343,6 +1344,15 @@ export const en = {
     keep: "Keep my data",
     cleared: "All DdotsKit data was deleted from this browser.",
     clearFailed: "The browser did not finish deleting. Close other DdotsKit tabs and try again.",
+  },
+  site: {
+    notice: "Announcement",
+    more: "Read more",
+    off: "This tool is switched off for now. The other tools work as usual.",
+    legal: "Contact and terms",
+    nothing: "No contact details or terms have been published yet.",
+    contact: "Contact",
+    terms: "Terms of use",
   },
   notFound: { title: "This page does not exist", text: "The address may have changed.", home: "Go to the home page" },
 };

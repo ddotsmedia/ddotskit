@@ -13,3 +13,4 @@ next-env.d.ts
 apps/web/public/engine/
 apps/web/public/licenses.txt
 apps/web/results/
+apps/admin/data/

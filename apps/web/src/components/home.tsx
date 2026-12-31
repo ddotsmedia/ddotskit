@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ChooseFiles, DropAnywhere } from "./choose-files.tsx";
+import { useCards } from "../site/site.ts";
 import { useLanguage } from "./language.tsx";
 import { packSlug, toolPage, type ToolCard } from "./tool-cards.ts";
 import { ToolGroups } from "./tool-groups.tsx";
@@ -12,7 +13,8 @@ import { ToolList } from "./tool-list.tsx";
 // Demonstration A: each photograph gets one dot per width it is large enough for.
 const figureRows = [[480, 20], [960, 16], [1600, 10]] as const;
 
-export function Home({ cards }: { cards: readonly ToolCard[] }) {
+export function Home({ cards: all }: { cards: readonly ToolCard[] }) {
+  const cards = useCards(all);
   const { t, to } = useLanguage();
   const router = useRouter();
   const [chosen, setChosen] = useState<{ files: AddedFile[]; fitting: ToolCard[] }>();
@@ -55,7 +57,7 @@ export function Home({ cards }: { cards: readonly ToolCard[] }) {
                   </div>
                 ))}
               </div>
-              <figcaption><Link prefetch={false} href={to(toolPage(packSlug))}>{t.home.figure}</Link></figcaption>
+              <figcaption>{cards.some(({ slug }) => slug === packSlug) ? <Link prefetch={false} href={to(toolPage(packSlug))}>{t.home.figure}</Link> : t.home.figure}</figcaption>
             </figure>
           </>
         )}

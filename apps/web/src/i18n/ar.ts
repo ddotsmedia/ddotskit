@@ -66,6 +66,7 @@ export const ar: Messages = {
     studio: "الاستوديو",
     all: "الكل",
     own: "أدواتك",
+    featured: "اخترناها لك لتجرّبها",
     studios: { image: "الصور", files: "الملفات", pdf: "PDF", tables: "الجداول", developer: "المطورون", design: "التصميم" },
     found: forms({ zero: "لا أدوات", one: "أداة واحدة", two: "أداتان", few: "{count} أدوات", many: "{count} أداة", other: "{count} أداة" }),
     none: "لا توجد أداة تطابق «{query}».",
@@ -1338,6 +1339,15 @@ export const ar: Messages = {
     keep: "أبقِ بياناتي",
     cleared: "حُذفت كل بيانات DdotsKit من هذا المتصفح.",
     clearFailed: "لم يكمل المتصفح الحذف. أغلق نوافذ DdotsKit الأخرى وحاول مجددًا.",
+  },
+  site: {
+    notice: "إعلان",
+    more: "اقرأ المزيد",
+    off: "هذه الأداة متوقفة حاليًا. تعمل الأدوات الأخرى كالمعتاد.",
+    legal: "التواصل والشروط",
+    nothing: "لم تُنشر بيانات التواصل أو الشروط بعد.",
+    contact: "التواصل",
+    terms: "شروط الاستخدام",
   },
   notFound: { title: "هذه الصفحة غير موجودة", text: "ربما تغيّر العنوان.", home: "انتقل إلى الصفحة الرئيسية" },
 };

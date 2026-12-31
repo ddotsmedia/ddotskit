@@ -74,3 +74,13 @@
 .offline h3 { font-size: 18px; }
 .offline li p { min-height: 1.5em; color: var(--ink-soft); font-size: 15px; }
 @media (max-width: 700px) { .proof > h2 ~ h2 { margin-block-start: 40px; } .proof > h2 ~ h2 + div { margin-block-start: 0; } }
+.site-notice { padding: 10px 48px; background: var(--surface); border-block-end: 1px solid var(--line); }
+.site-notice p { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.site-notice i { flex: none; width: 11px; height: 11px; border-radius: 50%; background: var(--action); }
+.site-notice[data-tone="warning"] i { border-radius: 2px; background: var(--dot-failed); transform: rotate(45deg); }
+.site-notice span { flex: 0 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.site-notice a { font-weight: 600; text-underline-offset: 4px; }
+.legal section { max-width: 100%; }
+.legal h3 { margin-block-start: 20px; }
+.legal p { white-space: pre-line; overflow-wrap: anywhere; }
+@media (max-width: 700px) { .site-notice { padding-inline: 16px; } }

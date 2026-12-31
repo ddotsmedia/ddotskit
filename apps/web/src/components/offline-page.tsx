@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { installedStudios } from "../offline/studios.ts";
+import { useCards } from "../site/site.ts";
 import { useLanguage } from "./language.tsx";
 import type { Studio, ToolCard } from "./tool-cards.ts";
 import { ToolList } from "./tool-list.tsx";
@@ -11,7 +12,7 @@ export function OfflinePage({ cards }: { cards: readonly ToolCard[] }) {
   const { t, to } = useLanguage();
   const [studios, setStudios] = useState<Studio[]>([]);
   useEffect(() => void installedStudios().then(setStudios, () => undefined), []);
-  const usable = cards.filter(({ studio }) => studios.includes(studio));
+  const usable = useCards(cards).filter(({ studio }) => studios.includes(studio));
   return (
     <div className="catalog">
       <h1>{t.offline.pageTitle}</h1>

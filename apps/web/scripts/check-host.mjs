@@ -23,6 +23,7 @@ for (const page of ["/", "/ar/", "/tools/", "/tools/merge-pdf/", "/privacy/"]) {
   for (const [, source] of html.matchAll(/<script[^>]*\ssrc="([^"]+)"/g)) expect(source.startsWith("/_next/"), `${page} loads a script that is not ours: ${source}`);
 }
 const list = await (await headers("/offline.json", "application/json")).json();
+await headers("/site.json", "application/json");
 await headers("/sw.js", "text/javascript");
 const engine = [...new Set(Object.values(list.studios).flatMap(({ files }) => files))].filter((file) => /^\/engine\/[^/]+$/.test(file));
 for (const file of engine) await headers(file, file.endsWith(".wasm") ? "application/wasm" : "text/javascript");

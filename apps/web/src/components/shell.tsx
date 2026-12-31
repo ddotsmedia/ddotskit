@@ -1,7 +1,10 @@
 "use client";
+import { hasLegal, isShowing } from "@ddotskit/site";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { NoticeBar } from "../site/notice.tsx";
+import { useCards, useSite } from "../site/site.ts";
 import { path } from "../i18n/index.ts";
 import { useLanguage } from "./language.tsx";
 import { Search } from "./search.tsx";
@@ -18,6 +21,8 @@ function Wordmark() {
 
 export function Shell({ cards, children }: { cards: readonly ToolCard[]; children: ReactNode }) {
   const { locale, t, to } = useLanguage();
+  const site = useSite();
+  const [opened] = useState(Date.now);
   const pathname = usePathname();
   const page = pathname.replace(/^\/ar(?=\/|$)/, "") || "/";
   const links = (
@@ -34,16 +39,18 @@ export function Shell({ cards, children }: { cards: readonly ToolCard[]; childre
       <a className="skip" href="#content">{t.nav.skip}</a>
       <header className="top" data-home={page === "/" || undefined}>
         <Wordmark />
-        <Search key={pathname} cards={cards} />
+        <Search key={pathname} cards={useCards(cards)} />
         <nav aria-label={t.nav.main}>{links}</nav>
         <details key={pathname} className="menu">
           <summary>{t.nav.menu}</summary>
           <nav aria-label={t.nav.main}>{links}</nav>
         </details>
       </header>
+      {site.notice && isShowing(site.notice, opened) && <NoticeBar notice={site.notice} />}
       <main id="content" tabIndex={-1}>{children}</main>
       <footer className="foot">
-        <span dir="ltr">© {t.footer.company}</span>
+        <span dir="ltr">© {site.company.name || t.footer.company}</span>
+        {hasLegal(site) && <Link prefetch={false} href={to("/legal/")}>{t.site.legal}</Link>}
         <a href="/licenses.txt">{t.footer.licences}</a>
       </footer>
     </>
