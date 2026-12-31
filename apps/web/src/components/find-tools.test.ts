@@ -16,10 +16,10 @@ describe("findTools", () => {
     expect(findTools(toolCards, en.tools, "make a photo smaller").slice(0, 2).map(({ slug }) => slug).sort()).toEqual(["compress-images", "resize-images"]);
   });
   it("ignores Arabic spelling variants, vowel marks and the article", () => {
-    expect(["قص الصور", "فك الضغط", "إعادة تسميه", "اعادة تسمية", "مُكرّر"].map((query) => first(query, ar))).toEqual(["crop-images", "extract-zip", "rename-files", "rename-files", "find-duplicate-files"]);
+    expect(["قص الصور", "فك الضغط", "إعادة تسميه", "اعادة تسمية", "ملفات مُكرّرة"].map((query) => first(query, ar))).toEqual(["crop-images", "extract-zip", "rename-files", "rename-files", "find-duplicate-files"]);
   });
   it("lists everything for an empty search and nothing for nonsense", () => {
-    expect(findTools(toolCards, en.tools, "  ")).toHaveLength(9);
+    expect(findTools(toolCards, en.tools, "  ")).toHaveLength(toolCards.length);
     expect(findTools(toolCards, en.tools, "zzz")).toEqual([]);
   });
   it("has text for every tool", () => {

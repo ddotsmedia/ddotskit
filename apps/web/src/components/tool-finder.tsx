@@ -6,7 +6,7 @@ import type { ToolCard } from "./tool-cards.ts";
 import { ToolList } from "./tool-list.tsx";
 import { useStarted } from "./use-started.ts";
 
-const studios = ["all", "image", "files"] as const;
+const studios = ["all", "image", "files", "pdf", "tables"] as const;
 
 /** Search and studio filter. Used by the Tools page and by the search window. */
 export function ToolFinder({ cards, onFollow }: { cards: readonly ToolCard[]; onFollow?: () => void }) {
@@ -21,7 +21,7 @@ export function ToolFinder({ cards, onFollow }: { cards: readonly ToolCard[]; on
       <div className="finder-bar">
         <label htmlFor={`${id}-query`}>{t.catalog.search}</label>
         <input id={`${id}-query`} type="search" autoComplete="off" disabled={!started} placeholder={t.catalog.placeholder} value={query} onChange={(event) => setQuery(event.target.value)} />
-        <div className="segments" role="radiogroup" aria-label={t.catalog.studio}>
+        <div className="segments" data-count={studios.length} role="radiogroup" aria-label={t.catalog.studio}>
           {studios.map((option) => (
             <label key={option}>
               <input type="radio" name={`${id}-studio`} disabled={!started} checked={studio === option} onChange={() => setStudio(option)} />

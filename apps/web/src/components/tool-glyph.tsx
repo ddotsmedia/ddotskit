@@ -5,6 +5,9 @@ const dot = (x: number, y: number, r: number) => <circle key={`${x}-${y}-${r}`} 
 const ring = (x: number, y: number, r: number) => <circle key={`ring-${x}-${y}`} cx={x} cy={y} r={r} fill="none" stroke="currentColor" strokeWidth="3" />;
 const line = (d: string) => <path key={d} d={d} fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />;
 
+const sheet = (x: number, y: number, width: number, height: number, full = false) => <rect key={`sheet-${x}-${y}`} x={x} y={y} width={width} height={height} rx="3" fill={full ? "currentColor" : "none"} stroke="currentColor" strokeWidth="3" />;
+const grid = (x: number, y: number) => line(`M${x} ${y}h24v36h-24zM${x} ${y + 12}h24M${x} ${y + 24}h24M${x + 12} ${y}v36`);
+
 /** Every dot is a file, so each tool is drawn as what it does to dots. */
 const drawings: Record<Slug, ReactNode> = {
   "website-image-pack": [dot(10, 32, 7), dot(38, 12, 3), dot(38, 30, 5), dot(38, 51, 8)],
@@ -16,6 +19,14 @@ const drawings: Record<Slug, ReactNode> = {
   "find-duplicate-files": [dot(22, 32, 13), ring(42, 32, 13)],
   "create-zip": [dot(20, 14, 5), dot(32, 8, 5), dot(44, 14, 5), line("M10 28v26h44V28"), dot(32, 42, 5)],
   "extract-zip": [line("M10 28v26h44V28"), dot(32, 42, 5), dot(20, 18, 5), dot(44, 18, 5), ring(32, 10, 5)],
+  "merge-pdf": [sheet(6, 8, 20, 26), sheet(6, 38, 20, 18, true), line("M32 32h8"), sheet(44, 18, 16, 28, true)],
+  "split-pdf": [sheet(6, 14, 22, 36, true), line("M34 32h6"), sheet(46, 6, 14, 14), sheet(46, 25, 14, 14), sheet(46, 44, 14, 14)],
+  "rotate-pdf": [sheet(20, 22, 24, 32, true), line("M12 26a22 22 0 0 1 36-14"), line("M50 4v10H40")],
+  "reorder-pdf": [sheet(6, 24, 14, 20), sheet(25, 24, 14, 20, true), sheet(44, 24, 14, 20), line("M12 16q20-14 38 0"), line("M50 8v9h-9")],
+  "csv-to-excel": [dot(9, 16, 4), dot(9, 32, 4), dot(9, 48, 4), line("M20 32h8"), grid(36, 14)],
+  "excel-to-csv": [grid(4, 14), line("M36 32h8"), dot(55, 16, 4), dot(55, 32, 4), dot(55, 48, 4)],
+  "remove-duplicate-rows": [line("M8 14h48"), line("M8 26h48"), <path key="gone" d="M8 38h48" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeDasharray="1 8" />, line("M8 50h48")],
+  "compare-tables": [sheet(6, 10, 20, 44), sheet(38, 10, 20, 44), dot(16, 22, 4), dot(48, 22, 4), dot(16, 42, 4), ring(48, 42, 4)],
 };
 
 export const ToolGlyph = ({ slug }: { slug: Slug }) => (

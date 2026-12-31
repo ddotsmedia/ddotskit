@@ -1,8 +1,12 @@
-import { readdirSync } from "node:fs";
-import { expect, test } from "@playwright/test";
-import { addFiles, edge, exportPack, make, outcome, photographs } from "./pack.ts";
+import { mkdirSync, readdirSync, writeFileSync } from "node:fs";
+import { dirname } from "node:path";
+import { expect, test, type Page } from "@playwright/test";
+import { addFiles, chooseFiles, edge, exportPack, make, outcome, photographs, python } from "./pack.ts";
 
-test("nothing about a file leaves the page, the console or the browser's storage", async ({ page }) => {
+const secret = /photo-0|damaged|no-pixels|sesame|salaries|Haddad/;
+
+/** Records everything a page sends, writes to the console or stores. */
+function watch(page: Page) {
   const requests: { method: string; url: string; body: string | null }[] = [];
   const messages: string[] = [];
   const faults: string[] = [];
@@ -13,36 +17,71 @@ test("nothing about a file leaves the page, the console or the browser's storage
     if (["warning", "error"].includes(message.type())) faults.push(message.text());
   });
   page.on("pageerror", (error) => faults.push(error.message));
+  return {
+    requests,
+    async check(before: number) {
+      const own = requests.filter(({ url }) => !url.startsWith("blob:"));
+      // Only DdotsKit's own program files may load after files are added.
+      for (const { method, url, body } of requests.slice(before).filter((request) => own.includes(request))) {
+        expect({ method, body }).toEqual({ method: "GET", body: null });
+        expect(new URL(url).pathname).toMatch(/^\/(engine\/((files|pdf|tables|pdf-view|webp-encoder)\.[0-9a-f]{12}\.(worker\.js|wasm)|pdf-[\d.]+\/(cmaps|standard_fonts|wasm)\/[\w.-]+)|_next\/static\/[\w./~-]+)$/);
+      }
+      expect(JSON.stringify([own, messages, faults])).not.toMatch(secret);
+      expect(faults).toEqual([]);
+      expect(await page.evaluate(async () => [localStorage.length, sessionStorage.length, (await indexedDB.databases()).length, document.cookie])).toEqual([0, 0, 0, ""]);
+    },
+  };
+}
 
+test("nothing about a file leaves the page, the console or the browser's storage", async ({ page }) => {
+  const watched = watch(page);
   await page.goto("/website-image-pack/");
   await expect(page.getByRole("button", { name: "Choose photographs" })).toBeVisible();
-  const before = requests.length;
+  const before = watched.requests.length;
   await addFiles(page, [...photographs.slice(0, 3), edge("damaged.jpg"), edge("no-pixels.jpg")]);
   await make(page);
   await expect(outcome(page)).toHaveText("9 images are ready", { timeout: 30_000 });
   await exportPack(page);
-
-  // Only DdotsKit's own program files may load after files are added.
-  for (const { method, url, body } of requests.slice(before).filter(({ url }) => !url.startsWith("blob:"))) {
-    expect({ method, body }).toEqual({ method: "GET", body: null });
-    expect(new URL(url).pathname).toMatch(/^\/(engine\/(files|webp-encoder)\.[0-9a-f]{12}\.(worker\.js|wasm)|_next\/static\/[\w./~-]+)$/);
-  }
-  const everything = JSON.stringify([requests.filter(({ url }) => !url.startsWith("blob:")), messages, faults]);
-  expect(everything).not.toMatch(/photo-0|damaged|no-pixels/);
-  expect(faults).toEqual([]);
-  expect(await page.evaluate(async () => [localStorage.length, sessionStorage.length, (await indexedDB.databases()).length, document.cookie])).toEqual([0, 0, 0, ""]);
+  await watched.check(before);
 });
 
-test("the browser blocks the image worker from the network", async ({ page, request }) => {
-  // A worker of the test's own, because the page stops its workers as soon as they have finished.
-  const file = readdirSync(new URL("../out/engine", import.meta.url)).find((name) => name.endsWith(".worker.js"))!;
-  await page.goto("/website-image-pack/");
-  const [worker, response] = await Promise.all([
-    page.waitForEvent("worker"),
-    request.get(`/engine/${file}`),
-    page.evaluate((address) => void Object.assign(window, { kept: new Worker(address) }), `/engine/${file}`),
-  ]);
-  expect(await worker.evaluate(() => fetch("/leak").then(() => "sent", () => "blocked"))).toBe("blocked");
-  expect(await (await request.get("/leaks")).json()).toBe(0);
-  expect(response.headers()["content-security-policy"]).toBe("default-src 'none'; script-src 'wasm-unsafe-eval'; connect-src 'none'");
+test("neither a PDF, its password nor a table leaves the page", async ({ page }) => {
+  const watched = watch(page);
+  const [locked, table] = [test.info().outputPath("salaries.pdf"), test.info().outputPath("salaries.csv")];
+  mkdirSync(dirname(locked), { recursive: true });
+  python("make_document.py", "locked", locked);
+  writeFileSync(table, "id,name\n1,Haddad\n1,Haddad\n");
+  await page.goto("/tools/merge-pdf/");
+  await expect(page.getByRole("button", { name: "Choose PDF files" })).toBeEnabled();
+  let before = watched.requests.length;
+  await chooseFiles(page, "Choose PDF files", [locked]);
+  await page.getByLabel("Password for this file").fill("sesame");
+  await page.getByRole("button", { name: "Unlock" }).click();
+  await expect(page.locator(".thumb canvas[data-drawn]")).toHaveCount(2);
+  await page.getByRole("button", { name: "Make 1 file" }).click();
+  await expect(outcome(page)).toHaveText("1 file is ready");
+  await watched.check(before);
+  await page.goto("/tools/remove-duplicate-rows/");
+  await expect(page.getByRole("button", { name: "Choose CSV or Excel files" })).toBeEnabled();
+  before = watched.requests.length;
+  await chooseFiles(page, "Choose CSV or Excel files", [table]);
+  await page.getByRole("button", { name: "Make 1 file" }).click();
+  await expect(outcome(page)).toHaveText("1 file is ready");
+  await watched.check(before);
 });
+
+for (const kind of ["files", "pdf", "tables", "pdf-view"]) {
+  test(`the browser blocks the ${kind} worker from the network`, async ({ page, request }) => {
+    // A worker of the test's own, because the page stops its workers as soon as they have finished.
+    const file = readdirSync(new URL("../out/engine", import.meta.url)).find((name) => name.startsWith(`${kind}.`) && name.endsWith(".worker.js"))!;
+    await page.goto("/website-image-pack/");
+    const [worker, response] = await Promise.all([
+      page.waitForEvent("worker"),
+      request.get(`/engine/${file}`),
+      page.evaluate((address) => void Object.assign(window, { kept: new Worker(address) }), `/engine/${file}`),
+    ]);
+    expect(await worker.evaluate(() => fetch("/leak").then(() => "sent", () => "blocked"))).toBe("blocked");
+    expect(await (await request.get("/leaks")).json()).toBe(0);
+    expect(response.headers()["content-security-policy"]).toBe("default-src 'none'; script-src 'wasm-unsafe-eval'; connect-src 'none'");
+  });
+}

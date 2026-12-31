@@ -2,12 +2,12 @@ import { advance, advanceItems, createJob, type Failure, type ItemEvent, type Jo
 import { WorkerClient, WorkerError, type ClientOptions } from "./client.ts";
 import { buildManifest } from "./manifest.ts";
 import { planMemory, type MemoryPlan } from "./memory.ts";
-import type { InspectFailure, Result, WorkerFailure } from "./protocol.ts";
+import type { InspectFailure, Input, Result, WorkerFailure, Words } from "./protocol.ts";
 import { accepts, typeFor } from "./types.ts";
-import type { Facts, Plan, PlannedOutput, PlanProblem, ReadySource, Workflow } from "./workflow.ts";
+import type { Edits, Facts, InspectOptions, Plan, PlannedOutput, PlanProblem, ReadySource, Workflow } from "./workflow.ts";
 
 export type RefusalReason = "unsupported" | "too-many-bytes" | "too-many-pixels" | "batch-full" | InspectFailure;
-export type ProblemReason = RefusalReason | PlanProblem | WorkerFailure;
+export type ProblemReason = RefusalReason | PlanProblem | WorkerFailure | "wrong-password";
 
 export interface AddedFile {
   file: File;
@@ -20,9 +20,12 @@ export interface Source {
   file: File;
   path: string;
   type: string;
-  state: "checking" | "ready" | "refused";
+  /** A file that is read again keeps its last facts, so the screen does not go blank. */
+  state: "checking" | "ready" | "refused" | "locked";
   facts?: Facts;
   refusal?: RefusalReason;
+  /** Kept in memory only, and never part of a manifest or recipe. */
+  password?: string;
 }
 
 export type OutputStatus = "waiting" | "running" | "checked" | "failed" | "cancelled";
@@ -37,6 +40,7 @@ export interface Problem {
 export interface Snapshot<Settings> {
   sources: readonly Source[];
   settings: Settings;
+  edits: Edits;
   plan: Plan;
   /** Planned outputs that the person has not deselected. */
   outputs: readonly PlannedOutput[];
@@ -53,6 +57,13 @@ export interface Snapshot<Settings> {
   exporting: boolean;
   exportFailed: boolean;
   canUndo: boolean;
+  canRedo: boolean;
+}
+
+/** One step of the history. */
+interface Choices<Settings> {
+  settings: Settings;
+  edits: Edits;
 }
 
 export interface SessionOptions extends ClientOptions {
@@ -65,7 +76,10 @@ export class Session<Settings> {
   readonly #listeners = new Set<() => void>();
   #sources: Source[] = [];
   #settings: Settings;
-  #undo: Settings[] = [];
+  #edits: Edits = {};
+  #undo: Choices<Settings>[] = [];
+  #redo: Choices<Settings>[] = [];
+  #words: Words = {};
   #deselected = new Set<string>();
   #job: Job | undefined;
   #made = new Map<string, Result>();
@@ -84,7 +98,7 @@ export class Session<Settings> {
     this.workflow = workflow;
     this.#options = options;
     this.#settings = workflow.defaults;
-    this.#plan = workflow.plan([], this.#settings);
+    this.#plan = workflow.plan([], this.#settings, this.#edits);
     this.#snapshot = this.#build();
   }
 
@@ -136,27 +150,45 @@ export class Session<Settings> {
   change(change: Partial<Settings>): boolean {
     const next = this.workflow.settingsSchema.safeParse({ ...this.#settings, ...change });
     if (!next.success || this.#isRunning()) return false;
-    if (JSON.stringify(next.data) === JSON.stringify(this.#settings)) return true;
-    this.#undo = [...this.#undo.slice(-49), this.#settings];
-    this.#apply(next.data);
+    this.#choose({ settings: next.data, edits: this.#edits });
     return true;
   }
 
+  /** Changes something that belongs to the files on screen, such as the order of pages. */
+  edit(edits: Edits): void {
+    if (!this.#isRunning()) this.#choose({ settings: this.#settings, edits: { ...this.#edits, ...edits } });
+  }
+
   undo(): void {
-    const previous = this.#undo.at(-1);
-    if (previous === undefined || this.#isRunning()) return;
-    this.#undo = this.#undo.slice(0, -1);
-    this.#apply(previous);
+    this.#travel(this.#undo, this.#redo);
+  }
+
+  redo(): void {
+    this.#travel(this.#redo, this.#undo);
   }
 
   /** Can be undone. */
   resetToDefaults(): void {
-    this.change(this.workflow.defaults as Partial<Settings>);
+    if (!this.#isRunning()) this.#choose({ settings: this.workflow.defaults, edits: {} });
+  }
+
+  /** Tries a password for a protected file. The file stays locked when it is wrong. */
+  unlock(sourceId: string, password: string): Promise<void> {
+    const source = this.#sources.find(({ id }) => id === sourceId);
+    if (source?.state !== "locked" || this.#isRunning()) return Promise.resolve();
+    return this.#checkAgain([{ ...source, state: "checking", password }]);
+  }
+
+  /** Resolves once every file has been read with the present settings. */
+  async settled(): Promise<void> {
+    let last;
+    while (last !== this.#checking) await (last = this.#checking);
   }
 
   /** Makes only what is missing, so running again after a failure or a cancel never repeats work. */
-  async run(): Promise<void> {
-    await this.#checking;
+  async run(words: Words = {}): Promise<void> {
+    this.#words = words;
+    await this.settled();
     if (this.#isRunning() || this.#snapshot.tooLarge) return;
     this.#failures.clear();
     const outputs = this.#chosen();
@@ -167,16 +199,20 @@ export class Session<Settings> {
     job = this.#job = advance(job, { type: "run" });
     this.#publish();
 
+    // Outputs that need the same files are made together, so each file is opened once.
     const missing = new Map<string, PlannedOutput[]>();
-    for (const output of outputs) if (!finished.has(output.id)) missing.set(output.sourceId, [...(missing.get(output.sourceId) ?? []), output]);
-    const queue = this.#sources.filter(({ id }) => missing.has(id));
-    const clients = Array.from({ length: Math.min(this.#memory().workers, queue.length) }, () => new WorkerClient(this.#options));
+    for (const output of outputs) {
+      const key = (output.inputs ?? [output.sourceId]).join();
+      if (!finished.has(output.id)) missing.set(key, [...(missing.get(key) ?? []), output]);
+    }
+    const queue = [...missing.values()];
+    const clients = Array.from({ length: Math.min(this.#memory().workers, queue.length) }, () => this.#client());
     this.#running = clients;
     // `job.id` still names this run after a cancel, when results that arrive late must be ignored.
     const current = () => this.#job?.id === job.id && this.#job.status === "running";
     await Promise.all(
       clients.map(async (client) => {
-        for (let next = queue.shift(); next && current(); next = queue.shift()) await this.#make(client, next, missing.get(next.id)!, current);
+        for (let next = queue.shift(); next && current(); next = queue.shift()) await this.#make(client, next, current);
         client.stop();
       }),
     );
@@ -240,6 +276,8 @@ export class Session<Settings> {
     this.#made.clear();
     this.#failures.clear();
     this.#undo = [];
+    this.#redo = [];
+    this.#edits = {};
     this.#job = undefined;
     this.#leftOut = 0;
     this.#exportFailed = false;
@@ -247,12 +285,17 @@ export class Session<Settings> {
   }
 
   async #check(added: Source[]): Promise<void> {
-    const client = (this.#checker = new WorkerClient(this.#options));
+    const client = (this.#checker = this.#client());
     let shown = performance.now();
-    for (const { id, file, type } of added) {
-      if (!this.#sources.some((source) => source.id === id)) continue;
-      const result = await this.#inspect(client, file, type);
-      this.#sources = this.#sources.map((source) => (source.id === id ? { ...source, ...result } : source));
+    for (const { id } of added) {
+      const find = () => this.#sources.find((source) => source.id === id);
+      // Settings can change while a file is read. Then it is read again.
+      for (let source = find(), options; source?.state === "checking"; source = find()) {
+        options = this.#inspectOptions(id);
+        const result = await this.#inspect(client, source, options);
+        if (JSON.stringify(options) !== JSON.stringify(this.#inspectOptions(id))) continue;
+        this.#sources = this.#sources.map((source) => (source.id === id ? { ...source, ...result } : source));
+      }
       // Planning a thousand files again after each one would take longer than checking them.
       if (performance.now() - shown < 50) continue;
       this.#replan();
@@ -263,7 +306,19 @@ export class Session<Settings> {
     if (this.#checker === client) this.#checker = undefined;
   }
 
-  async #inspect(client: WorkerClient, file: File, type: string): Promise<Partial<Source>> {
+  #client = () => new WorkerClient(this.#options, this.workflow.worker);
+  #inspectOptions = (sourceId: string) => this.workflow.inspectOptions?.(this.#settings, this.#edits, sourceId);
+
+  #checkAgain(changed: readonly Source[]): Promise<void> {
+    if (changed.length === 0) return this.#checking;
+    const next = new Map(changed.map((source) => [source.id, source]));
+    this.#sources = this.#sources.map((source) => next.get(source.id) ?? source);
+    this.#replan();
+    this.#checking = this.#checking.then(() => this.#check([...changed]));
+    return this.#checking;
+  }
+
+  async #inspect(client: WorkerClient, { file, type, password }: Source, options: InspectOptions | undefined): Promise<Partial<Source>> {
     const { inspection, limits, acceptedTypes } = this.workflow;
     const refuse = (refusal: RefusalReason) => ({ state: "refused", refusal }) as const;
     // A wrong extension is common, so a picture's own header decides.
@@ -272,15 +327,16 @@ export class Session<Settings> {
     const used = this.#sources.reduce((sum, source) => sum + (source.state === "ready" ? source.file.size : 0), 0);
     if (limits.maxTotalBytes !== undefined && used + file.size > limits.maxTotalBytes) return refuse("batch-full");
     if (inspection === "none") return { state: "ready", facts: {} };
-    const facts = await client.inspect({ file, inspection, maxEntries: limits.maxEntries ?? 0 }).catch(() => "damaged" as const);
+    const facts = await client.inspect({ input: toInput({ file, password }), inspection, limits, ...(options && { options }) }).catch(() => "damaged" as const);
+    if (facts === "locked") return { state: "locked" };
     if (typeof facts === "string") return refuse(facts === "damaged" && !accepts(acceptedTypes, type) ? "unsupported" : facts);
     if (facts.image && limits.maxPixelsPerFile !== undefined && facts.image.width * facts.image.height > limits.maxPixelsPerFile) return refuse("too-many-pixels");
     return { state: "ready", facts, ...(facts.image && { type: facts.image.type }) };
   }
 
-  async #make(client: WorkerClient, source: Source, missing: PlannedOutput[], current: () => boolean): Promise<void> {
+  async #make(client: WorkerClient, missing: PlannedOutput[], current: () => boolean): Promise<void> {
     const pending = new Set(missing.map(({ id }) => id));
-    const isArchive = this.workflow.inspection === "archive";
+    const { sourceId, inputs = [sourceId] } = missing[0]!;
     this.#job = advanceItems(this.#job!, missing.map(({ id }) => ({ type: "item-started", itemId: id })));
     this.#publish();
     // An archive can deliver thousands of files at once, so results are shown in groups.
@@ -300,7 +356,7 @@ export class Session<Settings> {
       if (!current() || !pending.delete(itemId)) return;
       if (typeof result === "string") {
         this.#failures.set(itemId, result);
-        events.push({ type: "item-failed", failure: describe(result, itemId, isArchive ? "F04" : "I01") });
+        events.push({ type: "item-failed", failure: describe(result, itemId, this.workflow.slug) });
       } else {
         this.#made.set(itemId, result);
         events.push({ type: "item-checked", itemId, artifactIds: [itemId] });
@@ -309,7 +365,7 @@ export class Session<Settings> {
       else timer ??= setTimeout(show, 30);
     };
     try {
-      await client.make({ file: source.file, tasks: missing.map(({ id, task }) => ({ id, task: task! })) }, settle);
+      await client.make({ inputs: inputs.map((id) => toInput(this.#sources.find((source) => source.id === id)!)), limits: this.workflow.limits, words: this.#words, tasks: missing.map(({ id, task }) => ({ id, task: task! })) }, settle);
     } catch (error) {
       const code = error instanceof WorkerError ? error.code : "process";
       for (const itemId of pending) settle(itemId, code);
@@ -319,9 +375,27 @@ export class Session<Settings> {
 
   #isRunning = () => this.#job?.status === "running";
 
-  #apply(settings: Settings): void {
+  #choose(next: Choices<Settings>): void {
+    const now = { settings: this.#settings, edits: this.#edits };
+    if (JSON.stringify(next) === JSON.stringify(now)) return;
+    this.#undo = [...this.#undo.slice(-99), now];
+    this.#redo = [];
+    this.#apply(next);
+  }
+
+  #travel(from: Choices<Settings>[], to: Choices<Settings>[]): void {
+    if (from.length === 0 || this.#isRunning()) return;
+    to.push({ settings: this.#settings, edits: this.#edits });
+    this.#apply(from.pop()!);
+  }
+
+  #apply({ settings, edits }: Choices<Settings>): void {
+    const before = new Map(this.#sources.map(({ id }) => [id, JSON.stringify(this.#inspectOptions(id))]));
     this.#settings = settings;
+    this.#edits = edits;
     this.#failures.clear();
+    const stale = this.#sources.filter(({ id, state }) => (state === "ready" || state === "refused") && before.get(id) !== JSON.stringify(this.#inspectOptions(id)));
+    void this.#checkAgain(stale.map(({ id, file, path, type, facts }) => ({ id, file, path, type, state: "checking" as const, ...(facts && { facts }) })));
     this.#replan();
     this.#job = this.#finishedJob();
     this.#publish();
@@ -358,7 +432,7 @@ export class Session<Settings> {
     const ready = this.#sources.flatMap(({ id, path, type, file, state, facts }): ReadySource[] =>
       state === "ready" ? [{ id, path, type, bytes: file.size, modified: file.lastModified, ...facts }] : [],
     );
-    this.#plan = this.workflow.plan(ready, this.#settings);
+    this.#plan = this.workflow.plan(ready, this.#settings, this.#edits);
     const planned = new Set(this.#plan.outputs.map(({ id }) => id));
     for (const kept of [this.#made, this.#failures]) for (const id of kept.keys()) if (!planned.has(id)) kept.delete(id);
     this.#publish();
@@ -375,7 +449,11 @@ export class Session<Settings> {
     // A picture that cannot be opened is one problem, however many widths it was meant for.
     const seen = new Set<string>();
     const failures = failed.filter(({ sourceId, entry }) => entry !== undefined || (!seen.has(sourceId) && seen.add(sourceId)));
-    return [...this.#sources.flatMap(({ id, refusal }): Problem[] => (refusal ? [{ sourceId: id, reason: refusal }] : [])), ...(this.#plan.problems ?? []), ...failures];
+    const refused = this.#sources.flatMap(({ id, refusal, state, password }): Problem[] => {
+      if (state === "locked") return [{ sourceId: id, reason: password === undefined ? "locked" : "wrong-password" }];
+      return refusal ? [{ sourceId: id, reason: refusal }] : [];
+    });
+    return [...refused, ...(this.#plan.problems ?? []), ...failures];
   }
 
   #build(): Snapshot<Settings> {
@@ -387,6 +465,7 @@ export class Session<Settings> {
     return {
       sources: this.#sources,
       settings: this.#settings,
+      edits: this.#edits,
       plan: this.#plan,
       outputs,
       deselected: this.#deselected,
@@ -399,6 +478,7 @@ export class Session<Settings> {
       exporting: this.#exporting,
       exportFailed: this.#exportFailed,
       canUndo: this.#undo.length > 0,
+      canRedo: this.#redo.length > 0,
     };
   }
 
@@ -408,8 +488,11 @@ export class Session<Settings> {
   }
 }
 
+const toInput = ({ file, password }: { file: File; password?: string | undefined }): Input => ({ file, ...(password !== undefined && { password }) });
+
 function describe(code: WorkerFailure, itemId: string, stepId: string): Failure {
-  return { code, stepId, itemId, recovery: code === "decode" ? "choose-another-file" : "retry", reasonKey: `problems.${code}` };
+  const isLimit = code === "long-text" || code === "too-many-cells";
+  return { code: isLimit ? "limit" : code, stepId, itemId, recovery: code === "decode" ? "choose-another-file" : "retry", reasonKey: `problems.${code}` };
 }
 
 export function outputStatus({ job, results }: Pick<Snapshot<unknown>, "job" | "results">, id: string): OutputStatus {

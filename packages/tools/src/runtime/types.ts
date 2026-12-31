@@ -11,6 +11,8 @@ const byExtension: Record<string, string> = {
   ".zip": "application/zip",
   ".pdf": "application/pdf",
   ".csv": "text/csv",
+  ".tsv": "text/tab-separated-values",
+  ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
   ".txt": "text/plain",
   ".json": "application/json",
   ".html": "text/html",

@@ -2,7 +2,7 @@
 
 A browser toolkit by Ddotsmedia Technologies LLC that processes files on the user's own device.
 
-This repository is at Phase 2. The website image pack and eight single tools work: resize, crop, convert and compress images, rename files, find duplicates, and create and extract ZIP files. Nothing here deploys.
+This repository is at Phase 3. The website image pack and sixteen single tools work, for images, files, PDFs and tables. The [launch checklist](docs/launch-checklist.md) lists them. Nothing here deploys.
 
 ## Set up
 
@@ -22,7 +22,7 @@ The browser tests and library trials also need Python 3 and Playwright's browser
 ```sh
 pip install -r trials/requirements.txt -r apps/web/requirements.txt
 pnpm --filter @ddotskit/trials exec playwright install
-pnpm e2e         # the website, including Demonstration A
+pnpm e2e         # the website, including Demonstrations A, B and C
 pnpm trials      # the libraries
 ```
 
@@ -33,8 +33,8 @@ Set `SITE_URL` when building to also write `sitemap.xml`. Set `CHROME_PATH` to r
 | Folder | Contents |
 |---|---|
 | `apps/web` | The website |
-| `packages/tools` | Every tool, and the engine and worker that run them |
-| `packages/codecs` | Reading, writing and checking images and ZIP files |
+| `packages/tools` | Every tool, and the engine and workers that run them |
+| `packages/codecs` | Reading, writing and checking images, ZIP files, PDFs and tables |
 | `packages/fixtures` | Synthetic test images and the website's sample files |
 | `packages/registry` | What a tool must declare, and how tools are matched to files |
 | `packages/engine` | Job states, recipes and file names |

@@ -12,14 +12,14 @@ A tool moves to Done only when its route, contract tests, limits, sample, guidan
 | F02 | Files | Find duplicates | Done in Phase 2, `apps/web/e2e/tools.spec.ts` |
 | F03 | Files | Create ZIP | Done in Phase 2, `apps/web/e2e/tools.spec.ts` |
 | F04 | Files | Extract ZIP | Done in Phase 2, `apps/web/e2e/tools.spec.ts` |
-| P01 | PDF | Merge | Not started |
-| P02 | PDF | Split | Not started |
-| P03 | PDF | Rotate | Not started |
-| P04 | PDF | Reorder | Not started |
-| T01 | Tables | CSV to Excel | Not started |
-| T02 | Tables | Excel to CSV | Not started |
-| T03 | Tables | Remove duplicates | Not started |
-| T04 | Tables | Compare by key | Not started |
+| P01 | PDF | Merge | Done in Phase 3, `apps/web/e2e/documents.spec.ts` |
+| P02 | PDF | Split | Done in Phase 3, `apps/web/e2e/documents.spec.ts` |
+| P03 | PDF | Rotate | Done in Phase 3, `apps/web/e2e/documents.spec.ts` |
+| P04 | PDF | Reorder | Done in Phase 3, `apps/web/e2e/documents.spec.ts` |
+| T01 | Tables | CSV to Excel | Done in Phase 3, `apps/web/e2e/documents.spec.ts` |
+| T02 | Tables | Excel to CSV | Done in Phase 3, `apps/web/e2e/documents.spec.ts` |
+| T03 | Tables | Remove duplicates | Done in Phase 3, `apps/web/e2e/documents.spec.ts` |
+| T04 | Tables | Compare by key | Done in Phase 3, `apps/web/e2e/documents.spec.ts` |
 | D01 | Developer | Format JSON | Not started |
 | D02 | Developer | Validate JSON | Not started |
 | D03 | Developer | Compare JSON | Not started |

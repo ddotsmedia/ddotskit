@@ -7,14 +7,16 @@ import { ToolList } from "./tool-list.tsx";
 export function Guide({ slug, limits, also }: { slug: Slug; limits: Workflow["limits"]; also: readonly ToolCard[] }) {
   const { t, say, bytes, number } = useLanguage();
   const { steps, notes } = t.tools[slug];
-  const { maxFiles, maxBytesPerFile, maxTotalBytes, maxPixelsPerFile, maxEntries, maxExpandedBytes } = limits;
+  const { maxFiles, maxBytesPerFile, maxTotalBytes, maxPixelsPerFile, maxEntries, maxExpandedBytes, maxPagesPerFile, maxCells } = limits;
   const lines = [
     say(t.guide.fileLimit, { count: maxFiles }),
     say(t.guide.sizeLimit, { size: bytes(maxBytesPerFile) }),
     maxTotalBytes && say(t.guide.totalLimit, { size: bytes(maxTotalBytes) }),
     maxPixelsPerFile && say(t.guide.pixelLimit, { megapixels: number(maxPixelsPerFile / 1e6) }),
     maxEntries && say(t.guide.entryLimit, { count: maxEntries }),
-    maxExpandedBytes && say(t.guide.expandedLimit, { size: bytes(maxExpandedBytes) }),
+    maxPagesPerFile && say(t.guide.pageLimit, { count: maxPagesPerFile }),
+    maxCells && say(t.guide.cellLimit, { count: maxCells }),
+    maxEntries && maxExpandedBytes && say(t.guide.expandedLimit, { size: bytes(maxExpandedBytes) }),
   ].filter(Boolean);
   return (
     <div className="guide">

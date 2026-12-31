@@ -8,6 +8,7 @@ import { useStarted } from "../components/use-started.ts";
 import { ContinueWith } from "./continue-with.tsx";
 import { loadSamples } from "./files.ts";
 import { openFromAddress, openRecipes } from "./open-recipe.ts";
+import { opens } from "./opens.ts";
 import { Problems } from "./problems.tsx";
 import { Results } from "./results.tsx";
 import { canProcessFiles, openSession } from "./session.ts";
@@ -18,9 +19,6 @@ import { toolUis } from "./tool-uis.ts";
 import type { Shown } from "./ui.ts";
 
 const never = () => () => undefined;
-const chooseTexts = { photographs: "choosePhotographs", files: "choose", archives: "chooseArchives" } as const;
-const formatTexts = { photographs: "images", files: "files", archives: "archives" } as const;
-const acceptTypes = { photographs: "image/jpeg,image/png,image/webp", files: undefined, archives: ".zip,application/zip" };
 
 /** The page of every tool. What differs between tools is in `tool-uis.ts`. */
 export function Workspace({ slug }: { slug: Slug }) {
@@ -38,11 +36,12 @@ export function Workspace({ slug }: { slug: Slug }) {
   const ui = toolUis[slug];
   const text = t.tools[slug];
   const words = t.work[ui.kind];
-  const accept = acceptTypes[ui.opens];
+  const open = opens[ui.opens];
+  const { accept } = open;
   const { job, outputs, results, sources } = state;
   const { limits } = session.workflow;
   // Files that only get a new name or place need no work before the export.
-  const needsRun = ui.kind === "images" || ui.opens === "archives";
+  const needsRun = ui.kind !== "files" || ui.opens === "archives";
   const running = job?.status === "running";
   const finished = job !== undefined && !running;
   const checking = sources.some((source) => source.state === "checking");
@@ -52,15 +51,15 @@ export function Workspace({ slug }: { slug: Slug }) {
   const take = useTake(ui, session, state, recipeName.trim() || text.name);
 
   useEffect(() => {
-    const open = async () => {
+    const openLink = async () => {
       const opened = await openFromAddress(session, location.hash);
       if (!opened) return;
       history.replaceState(null, "", location.pathname);
       setNotice(opened === "failed" ? t.recipe.openFailed : say(t.recipe.opened, { name: opened.name }));
     };
-    void open();
-    addEventListener("hashchange", open);
-    return () => removeEventListener("hashchange", open);
+    void openLink();
+    addEventListener("hashchange", openLink);
+    return () => removeEventListener("hashchange", openLink);
   }, [session, t, say]);
 
   // Finished files exist only in this page, so leaving by accident would lose them.
@@ -82,7 +81,7 @@ export function Workspace({ slug }: { slug: Slug }) {
   const addSamples = () => loadSamples(ui.samples).then(add, () => setNotice(t.files.sampleFailed));
   const run = () => {
     setEditing(false);
-    void session.run();
+    void session.run(ui.words?.(t));
   };
 
   if (needsRun && finished && !editing) {
@@ -113,9 +112,10 @@ export function Workspace({ slug }: { slug: Slug }) {
       <div className="title-row">
         <h1>{text.name}</h1>
         <p className="local"><i />{t.work.local}</p>
-        {Settings && (
+        {(Settings || ui.kind === "documents") && (
           <div className="tools">
             <button type="button" disabled={running || !state.canUndo} onClick={() => session.undo()}>{t.work.undo}</button>
+            <button type="button" disabled={running || !state.canRedo} onClick={() => session.redo()}>{t.work.redo}</button>
             <button type="button" disabled={running} onClick={() => session.resetToDefaults()}>{t.work.reset}</button>
           </div>
         )}
@@ -131,10 +131,10 @@ export function Workspace({ slug }: { slug: Slug }) {
               {supported && (
                 <>
                   <div className="row">
-                    <ChooseFiles className="primary" accept={accept} onFiles={add}>{t.files[chooseTexts[ui.opens]]}</ChooseFiles>
-                    {ui.opens === "files" && <ChooseFiles folder onFiles={add}>{t.files.chooseFolder}</ChooseFiles>}
+                    <ChooseFiles className="primary" accept={accept} onFiles={add}>{t.files[open.choose]}</ChooseFiles>
+                    {open.folder && <ChooseFiles folder onFiles={add}>{t.files.chooseFolder}</ChooseFiles>}
                   </div>
-                  <p className="hint">{say(t.files.formats[formatTexts[ui.opens]], { files: limits.maxFiles, megabytes: limits.maxBytesPerFile / 1e6 })}</p>
+                  <p className="hint">{say(t.files.formats[open.formats], { pages: limits.maxPagesPerFile ?? 0, files: limits.maxFiles, megabytes: limits.maxBytesPerFile / 1e6 })}</p>
                   <button type="button" className="link" disabled={!started} onClick={() => void addSamples()}>{t.files.sample}</button>
                 </>
               )}
@@ -142,7 +142,7 @@ export function Workspace({ slug }: { slug: Slug }) {
           ) : (
             <>
               <View {...panel} />
-              <Problems session={session} state={state} accept={accept} archives={ui.opens === "archives"} />
+              <Problems session={session} state={state} accept={accept} opens={ui.opens} />
               {!needsRun && <ContinueWith workflow={session.workflow} state={state} />}
             </>
           )}

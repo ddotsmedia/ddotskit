@@ -12,6 +12,7 @@
     "e2e": "pnpm run build && playwright test"
   },
   "dependencies": {
+    "@cantoo/pdf-lib": "2.11.1",
     "@ddotskit/codecs": "workspace:*",
     "@ddotskit/engine": "workspace:*",
     "@ddotskit/tools": "workspace:*",
@@ -22,8 +23,11 @@
     "fflate": "0.8.4",
     "idb": "8.0.4",
     "next": "16.5.3",
+    "pdfjs-dist": "6.5.438",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "read-excel-file": "9.3.32",
+    "write-excel-file": "4.1.23",
     "zod": "4.6.7"
   },
   "devDependencies": {

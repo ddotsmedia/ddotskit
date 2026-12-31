@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { addFiles, edge, make, outcome, photographs } from "./pack.ts";
 
-const tools = ["resize-images", "crop-images", "convert-images", "compress-images", "rename-files", "find-duplicate-files", "create-zip", "extract-zip"];
+const tools = ["resize-images", "crop-images", "convert-images", "compress-images", "rename-files", "find-duplicate-files", "create-zip", "extract-zip", "merge-pdf", "split-pdf", "rotate-pdf", "reorder-pdf", "csv-to-excel", "excel-to-csv", "remove-duplicate-rows", "compare-tables"];
 const pages = ["/", "/tools/", "/website-image-pack/", ...tools.map((slug) => `/tools/${slug}/`), "/recipes/", "/privacy/", "/settings/"];
 
 async function expectAccessible(page: Page) {
@@ -33,6 +33,10 @@ for (const slug of tools) {
     await page.goto(`/tools/${slug}/`);
     await page.getByRole("button", { name: "Try it with sample files" }).click();
     const primary = page.locator(".actions .primary");
+    if (slug === "rotate-pdf") {
+      await page.getByRole("button", { name: "Select all" }).click();
+      await page.getByRole("button", { name: "Turn right" }).click();
+    }
     await expect(primary).toBeEnabled();
     await expectAccessible(page);
     await page.setViewportSize({ width: 360, height: 740 });
@@ -91,7 +95,7 @@ test("pages stay within their JavaScript budgets", async ({ page, browserName })
   session.on("Network.loadingFinished", ({ requestId, encodedDataLength }) => {
     if (scripts.has(requestId)) bytes += encodedDataLength;
   });
-  for (const [address, budget] of [["/", 200_000], ["/website-image-pack/", 230_000], ["/tools/crop-images/", 230_000]] as const) {
+  for (const [address, budget] of [["/", 200_000], ["/website-image-pack/", 230_000], ["/tools/crop-images/", 230_000], ["/tools/merge-pdf/", 230_000], ["/tools/compare-tables/", 230_000]] as const) {
     bytes = 0;
     await page.goto(address, { waitUntil: "networkidle" });
     test.info().annotations.push({ type: "weight", description: `${address} ${Math.round(bytes / 1000)} kB` });
