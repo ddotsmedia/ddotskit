@@ -32,14 +32,12 @@ export interface Job {
   items: Readonly<Record<string, ItemState>>;
 }
 
-export type JobEvent =
-  | { type: "validate" }
-  | { type: "run" }
+export type ItemEvent =
   | { type: "item-started"; itemId: string }
   /** Sent only after the output was reopened and matched the plan. */
   | { type: "item-checked"; itemId: string; artifactIds: string[] }
-  | { type: "item-failed"; failure: Failure }
-  | { type: "cancel" };
+  | { type: "item-failed"; failure: Failure };
+export type JobEvent = { type: "validate" } | { type: "run" } | { type: "cancel" } | ItemEvent;
 
 /**
  * A retry is a new job that starts with the outputs already finished, so they are never made twice.
@@ -74,16 +72,9 @@ export function advance(job: Job, event: JobEvent): Job {
       // Files refused during validation already count as failures.
       return job.status === "validating" ? settle({ ...job, status: "running" }) : refuse();
     case "item-started":
-      if (job.status !== "running") refuse();
-      return setItem(job, event.itemId, ["waiting"], { status: "running" });
     case "item-checked":
-      if (job.status !== "running") refuse();
-      return settle(setItem(job, event.itemId, ["running"], { status: "checked", artifactIds: event.artifactIds }));
     case "item-failed":
-      if (job.status !== "validating" && job.status !== "running") refuse();
-      return settle(
-        setItem(job, event.failure.itemId, ["waiting", "running"], { status: "failed", failure: event.failure }),
-      );
+      return advanceItems(job, [event]);
     case "cancel":
       if (!isActive(job)) refuse();
       return {
@@ -94,6 +85,25 @@ export function advance(job: Job, event: JobEvent): Job {
   }
 }
 
+/** Applies many item events in one step, so a job with thousands of items stays fast. */
+export function advanceItems(job: Job, events: readonly ItemEvent[]): Job {
+  const items = { ...job.items };
+  const set = (itemId: string, from: readonly ItemState["status"][], next: ItemState) => {
+    const current = Object.hasOwn(items, itemId) ? items[itemId] : undefined;
+    if (!current) throw new Error(`Unknown item "${itemId}"`);
+    if (!from.includes(current.status)) throw new Error(`Item "${itemId}" is ${current.status}, so it cannot become ${next.status}`);
+    items[itemId] = next;
+  };
+  for (const event of events) {
+    const allowed = job.status === "running" || (job.status === "validating" && event.type === "item-failed");
+    if (!allowed) throw new Error(`Cannot apply "${event.type}" to a ${job.status} job`);
+    if (event.type === "item-started") set(event.itemId, ["waiting"], { status: "running" });
+    else if (event.type === "item-checked") set(event.itemId, ["running"], { status: "checked", artifactIds: event.artifactIds });
+    else set(event.failure.itemId, ["waiting", "running"], { status: "failed", failure: event.failure });
+  }
+  return settle({ ...job, items });
+}
+
 /** Moves a running job to its final status once nothing is left to do. */
 function settle(job: Job): Job {
   if (job.status !== "running") return job;
@@ -101,13 +111,6 @@ function settle(job: Job): Job {
   if (counts.waiting + counts.running > 0) return job;
   if (counts.failed === 0) return { ...job, status: "completed" };
   return { ...job, status: counts.checked === 0 ? "failed" : "partial" };
-}
-
-function setItem(job: Job, itemId: string, from: ItemState["status"][], next: ItemState): Job {
-  const current = Object.hasOwn(job.items, itemId) ? job.items[itemId] : undefined;
-  if (!current) throw new Error(`Unknown item "${itemId}"`);
-  if (!from.includes(current.status)) throw new Error(`Item "${itemId}" is ${current.status}, so it cannot become ${next.status}`);
-  return { ...job, items: { ...job.items, [itemId]: next } };
 }
 
 function mapItems(job: Job, change: (item: ItemState) => ItemState): Job["items"] {
