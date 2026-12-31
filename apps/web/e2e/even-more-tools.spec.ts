@@ -14,6 +14,17 @@ function file(name: string, content: string | Uint8Array) {
   return path;
 }
 
+/**
+ * Firefox saves a WebP picture and opens it in a tab as well. Playwright then reports no download,
+ * although the file is there (checked with Firefox 162), so the test takes the picture out in a ZIP.
+ */
+async function saveInZip(page: Page) {
+  await button(page, "Create a ZIP").click();
+  const { path } = await takeFile(page, "Create ZIP");
+  const files = JSON.parse(python("check_more.py", "unzip", path, test.info().outputPath("zip"))) as string[];
+  return files.find((file) => file.endsWith(".webp"))!;
+}
+
 for (const name of ["notes.jpg", "notes.png", "notes.webp"]) {
   test(`hidden details are shown and taken out of ${name}, and the picture stays the same`, async ({ page }) => {
     await open(page, "photo-details");
@@ -24,7 +35,7 @@ for (const name of ["notes.jpg", "notes.png", "notes.webp"]) {
     await expect(page.getByText("This picture holds no hidden details.")).toBeVisible();
     await makeFiles(page);
     await ready(page, "1 file is ready");
-    const { path } = await takeFile(page, "Save file");
+    const path = name.endsWith(".webp") ? await saveInZip(page) : (await takeFile(page, "Save file")).path;
     // 274 is the turn, without which the picture would lie on its side.
     expect(JSON.parse(python("check_more.py", "notes", path, edge(name)))).toEqual({ tags: [274], place: 0, camera: 0, info: [], difference: 0 });
   });
