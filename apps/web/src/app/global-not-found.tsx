@@ -3,7 +3,7 @@ import { en } from "../i18n/en.ts";
 import { Document } from "./document.tsx";
 import { describe } from "./metadata.ts";
 
-export const metadata = describe(en.notFound.title, en.notFound.text);
+export const metadata = describe("en", undefined, en.notFound.title, en.notFound.text);
 
 // One file answers for every address, so it speaks both languages.
 export default function NotFound() {

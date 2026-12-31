@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { addFiles, edge, make, outcome, photographs } from "./pack.ts";
 
 const tools = ["resize-images", "crop-images", "convert-images", "compress-images", "rename-files", "find-duplicate-files", "create-zip", "extract-zip", "merge-pdf", "split-pdf", "rotate-pdf", "reorder-pdf", "csv-to-excel", "excel-to-csv", "remove-duplicate-rows", "compare-tables", "format-json", "validate-json", "compare-json", "json-to-csv", "image-palette", "contrast-checker", "favicon-generator", "social-media-images"];
-const pages = ["/", "/tools/", "/website-image-pack/", ...tools.map((slug) => `/tools/${slug}/`), "/recipes/", "/privacy/", "/settings/"];
+const pages = ["/", "/tools/", "/website-image-pack/", ...tools.map((slug) => `/tools/${slug}/`), "/recipes/", "/privacy/", "/settings/", "/offline/"];
 
 async function expectAccessible(page: Page) {
   // Colours must be measured after movement has finished.

@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ChooseFiles, DropAnywhere } from "./choose-files.tsx";
 import { useLanguage } from "./language.tsx";
 import { packSlug, toolPage, type ToolCard } from "./tool-cards.ts";
+import { ToolGroups } from "./tool-groups.tsx";
 import { ToolList } from "./tool-list.tsx";
 
 // Demonstration A: each photograph gets one dot per width it is large enough for.
@@ -61,14 +62,18 @@ export function Home({ cards }: { cards: readonly ToolCard[] }) {
       </div>
       <section className="does">
         <h2>{t.home.toolsTitle}</h2>
-        <ToolList cards={cards} level={3} />
-        <Link prefetch={false} className="button" href={to("/tools/")}>{t.home.allTools}</Link>
+        <ToolGroups cards={cards} level={3} />
       </section>
       <section className="proof">
         <h2>{t.home.proofTitle}</h2>
         <div>
           <p>{t.home.proof}</p>
           <Link prefetch={false} href={to("/privacy/#check")}>{t.home.proofLink}</Link>
+        </div>
+        <h2>{t.home.offlineTitle}</h2>
+        <div>
+          <p>{t.home.offline}</p>
+          <Link prefetch={false} href={to("/settings/#offline")}>{t.home.offlineLink}</Link>
         </div>
       </section>
     </div>

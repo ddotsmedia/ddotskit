@@ -6,6 +6,7 @@ import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
+import { finish } from "./finish.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const generated = join(root, "public/engine");
@@ -86,9 +87,4 @@ execFileSync("next", [mode], {
   },
 });
 
-// Search engines need full addresses, which exist only once the website has a domain.
-if (mode === "build" && process.env.SITE_URL) {
-  const pages = readdirSync(join(root, "out"), { recursive: true }).filter((path) => /(^|\/)index\.html$/.test(path));
-  const addresses = pages.map((path) => new URL(path.replace(/index\.html$/, ""), process.env.SITE_URL).href).sort();
-  writeFileSync(join(root, "out/sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${addresses.map((address) => `<url><loc>${address}</loc></url>`).join("\n")}\n</urlset>\n`);
-}
+if (mode === "build") finish(join(root, "out"), process.env.SITE_URL);

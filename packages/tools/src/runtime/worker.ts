@@ -31,9 +31,13 @@ async function inspect({ input: { file }, inspection, limits, options }: Extract
       const bitmap = await createImageBitmap(file).catch(() => undefined);
       if (!bitmap) return "damaged";
       const scale = Math.min(1, 400 / Math.max(bitmap.width, bitmap.height));
-      const small = resize(bitmap, Math.max(1, Math.round(bitmap.width * scale)), Math.max(1, Math.round(bitmap.height * scale)));
+      const [width, height] = [Math.max(1, Math.round(bitmap.width * scale)), Math.max(1, Math.round(bitmap.height * scale))];
+      const context = new OffscreenCanvas(width, height).getContext("2d", { willReadFrequently: true })!;
+      // Takes pixels as they are. Smoothing would mix neighbours into colours that the picture does not contain.
+      context.imageSmoothingEnabled = false;
+      context.drawImage(bitmap, 0, 0, width, height);
       bitmap.close();
-      return { image, palette: findPalette(small.getContext("2d")!.getImageData(0, 0, small.width, small.height).data, options?.palette?.count ?? 6) };
+      return { image, palette: findPalette(context.getImageData(0, 0, width, height).data, options?.palette?.count ?? 6) };
     }
     case "content": {
       const digest = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());

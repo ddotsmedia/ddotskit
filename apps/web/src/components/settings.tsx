@@ -1,6 +1,8 @@
 "use client";
 import { useRef, useState, useSyncExternalStore } from "react";
 import { deleteEverything } from "../storage/recipes.ts";
+import { OfflineStudios } from "../offline/offline-studios.tsx";
+import { removeAllStudios } from "../offline/studios.ts";
 import { openRecipes } from "../workspace/open-recipe.ts";
 import { useLanguage } from "./language.tsx";
 import { readTheme, setTheme, subscribeToTheme, themes } from "./theme.ts";
@@ -9,6 +11,7 @@ export function Settings() {
   const { t } = useLanguage();
   const theme = useSyncExternalStore(subscribeToTheme, readTheme, () => "system" as const);
   const dialog = useRef<HTMLDialogElement>(null);
+  const [cleared, setCleared] = useState(0);
   const [outcome, setOutcome] = useState<"cleared" | "clearFailed">();
 
   async function clear() {
@@ -17,7 +20,8 @@ export function Settings() {
     (await import("../workspace/session.ts")).forgetSessions();
     openRecipes.clear();
     setTheme("system");
-    setOutcome(await deleteEverything().then(() => "cleared" as const, () => "clearFailed" as const));
+    setOutcome(await Promise.all([deleteEverything(), removeAllStudios()]).then(() => "cleared" as const, () => "clearFailed" as const));
+    setCleared((count) => count + 1);
   }
 
   return (
@@ -32,6 +36,7 @@ export function Settings() {
           </label>
         ))}
       </fieldset>
+      <OfflineStudios cleared={cleared} />
       <section>
         <h2>{t.settings.data}</h2>
         <p>{t.settings.dataText}</p>
