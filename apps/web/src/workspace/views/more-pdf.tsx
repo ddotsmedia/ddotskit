@@ -62,7 +62,7 @@ function PictureSheet({ source, settings: { paper, margin } }: { source: Source;
   const page = paper === "fit" ? [width * 0.2646 + 2 * margin, height * 0.2646 + 2 * margin] : wide ? [long, short] : [short, long];
   return (
     <span className="thumb">
-      <span className="picture-sheet" style={{ aspectRatio: `${page[0]} / ${page[1]}`, [page[0]! > page[1]! ? "width" : "height"]: "100%", padding: `${(margin / page[0]!) * 100}%` }}>
+      <span className="picture-sheet" style={{ aspectRatio: `${page[0]} / ${page[1]}`, width: `min(100%, ${(150 * page[0]!) / page[1]!}px)`, padding: `${(margin / page[0]!) * 100}%` }}>
         {url && <img src={url} alt="" loading="lazy" decoding="async" />}
       </span>
     </span>
