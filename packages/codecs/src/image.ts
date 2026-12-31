@@ -9,10 +9,24 @@ const context = (canvas: OffscreenCanvas) => {
   return drawing;
 };
 
+export interface Area {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/** Copies part of a picture at its own size. */
+export function crop(source: ImageBitmap, { x, y, width, height }: Area): OffscreenCanvas {
+  const result = new OffscreenCanvas(width, height);
+  context(result).drawImage(source, x, y, width, height, 0, 0, width, height);
+  return result;
+}
+
 /** Shrinks by halves first, because one large step drops detail and leaves jagged edges. */
 export function resize(source: ImageBitmap | OffscreenCanvas, width: number, height: number): OffscreenCanvas {
   let from = source;
-  while (from.width / 2 >= width && from.height / 2 >= height && from.width / 2 > width) {
+  while (from.width / 2 >= width && from.height / 2 >= height) {
     const half = new OffscreenCanvas(Math.round(from.width / 2), Math.round(from.height / 2));
     context(half).drawImage(from, 0, 0, half.width, half.height);
     from = half;
@@ -57,4 +71,52 @@ export async function encode(canvas: OffscreenCanvas, { type, quality, loadWebpE
   }
   const pixels = context(canvas).getImageData(0, 0, canvas.width, canvas.height);
   return new Blob([await encodeWebp(pixels, { quality })], { type });
+}
+
+export interface LimitOptions extends Omit<EncodeOptions, "quality"> {
+  maxBytes: number;
+  /** Makes the picture smaller when lower quality alone is not enough. */
+  mayShrink: boolean;
+}
+
+export interface LimitedImage {
+  content: Blob;
+  width: number;
+  height: number;
+  fits: boolean;
+}
+
+const bestQuality = 95;
+/** Below this a picture falls apart, so a smaller picture is the better choice when it is allowed. */
+const usefulQuality = 45;
+
+/** Finds the best quality that fits. Returns the smallest attempt, marked as too large, when nothing does. */
+export async function encodeWithin(source: OffscreenCanvas, { maxBytes, mayShrink, ...options }: LimitOptions): Promise<LimitedImage> {
+  let canvas = source;
+  for (;;) {
+    let low = mayShrink ? usefulQuality : 1;
+    let high = bestQuality;
+    let best: Blob | undefined;
+    let smallest = await encode(canvas, { ...options, quality: low });
+    if (smallest.size <= maxBytes) best = smallest;
+    while (best && low < high) {
+      const quality = Math.ceil((low + high) / 2);
+      const attempt = await encode(canvas, { ...options, quality });
+      if (attempt.size <= maxBytes) {
+        best = attempt;
+        low = quality;
+      } else {
+        high = quality - 1;
+      }
+    }
+    if (best) return { content: best, width: canvas.width, height: canvas.height, fits: true };
+    const scale = Math.min(0.9, Math.sqrt(maxBytes / smallest.size));
+    const [width, height] = [Math.round(canvas.width * scale), Math.round(canvas.height * scale)];
+    if (!mayShrink || width < 16 || height < 16) {
+      if (mayShrink) smallest = await encode(canvas, { ...options, quality: 1 });
+      return { content: smallest, width: canvas.width, height: canvas.height, fits: smallest.size <= maxBytes };
+    }
+    // Always starts from the first canvas, so repeated shrinking does not blur the picture.
+    canvas = resize(source, width, height);
+  }
 }

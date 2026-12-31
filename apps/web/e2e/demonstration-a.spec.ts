@@ -1,11 +1,12 @@
 import { expect, test } from "@playwright/test";
-import { addFiles, edge, expectDemonstrationA, exportPack, make, outcome, photographs } from "./pack.ts";
+import { addFiles, chooseFiles, edge, expectDemonstrationA, exportPack, make, outcome, photographs } from "./pack.ts";
 
 test.setTimeout(90_000);
 
 test("20 photographs become 46 checked images", async ({ page }) => {
   await page.goto("/");
-  await addFiles(page, photographs);
+  await chooseFiles(page, "Choose files", photographs);
+  await page.getByRole("button", { name: "Website image pack" }).click();
   await expect(page).toHaveURL(/website-image-pack/);
   await expect(page.getByTestId("progress")).toHaveText("20 photographs will make 46 images");
   await make(page);

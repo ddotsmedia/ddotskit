@@ -4,6 +4,8 @@ import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { path } from "../i18n/index.ts";
 import { useLanguage } from "./language.tsx";
+import { Search } from "./search.tsx";
+import type { ToolCard } from "./tool-cards.ts";
 
 function Wordmark() {
   const { t, to } = useLanguage();
@@ -14,14 +16,14 @@ function Wordmark() {
   );
 }
 
-export function Shell({ children }: { children: ReactNode }) {
+export function Shell({ cards, children }: { cards: readonly ToolCard[]; children: ReactNode }) {
   const { locale, t, to } = useLanguage();
   const pathname = usePathname();
   const page = pathname.replace(/^\/ar(?=\/|$)/, "") || "/";
   const links = (
     <>
-      {([["/recipes/", t.nav.recipes], ["/privacy/", t.nav.privacy], ["/settings/", t.nav.settings]] as const).map(([href, label]) => (
-        <Link prefetch={false} key={href} href={to(href)} aria-current={page === href ? "page" : undefined}>{label}</Link>
+      {([["/tools/", t.nav.tools], ["/recipes/", t.nav.recipes], ["/privacy/", t.nav.privacy], ["/settings/", t.nav.settings]] as const).map(([href, label]) => (
+        <Link prefetch={false} key={href} href={to(href)} aria-current={page === href || (href === "/tools/" && page.startsWith(href)) ? "page" : undefined}>{label}</Link>
       ))}
       {/* A full page load, because the document's language and direction change. */}
       <a href={path(locale === "en" ? "ar" : "en", page)} lang={locale === "en" ? "ar" : "en"}>{t.nav.otherLanguage}</a>
@@ -32,6 +34,7 @@ export function Shell({ children }: { children: ReactNode }) {
       <a className="skip" href="#content">{t.nav.skip}</a>
       <header className="top" data-home={page === "/" || undefined}>
         <Wordmark />
+        <Search key={pathname} cards={cards} />
         <nav aria-label={t.nav.main}>{links}</nav>
         <details key={pathname} className="menu">
           <summary>{t.nav.menu}</summary>

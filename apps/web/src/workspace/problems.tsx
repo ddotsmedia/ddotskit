@@ -1,40 +1,49 @@
 "use client";
-import { packLimits, type PackSnapshot } from "@ddotskit/tools/website-pack";
+import type { Session, Snapshot } from "@ddotskit/tools/runtime";
 import { ChooseFiles } from "../components/choose-files.tsx";
 import { useLanguage } from "../components/language.tsx";
-import { getPackSession } from "./session.ts";
+import { useShownItems } from "./views/file-bar.tsx";
 
-const limits = { megabytes: packLimits.maxBytesPerFile / 1e6, megapixels: packLimits.maxPixelsPerFile / 1e6 };
-
-export function Problems({ pack }: { pack: PackSnapshot }) {
-  const { t, say } = useLanguage();
-  const session = getPackSession();
-  const running = pack.job?.status === "running";
-  if (pack.problems.length === 0) return null;
+export function Problems({ session, state, accept, archives }: { session: Session<unknown>; state: Snapshot<unknown>; accept: string | undefined; archives: boolean }) {
+  const { t, say, bytes } = useLanguage();
+  const { items, more } = useShownItems(state.problems);
+  const { maxBytesPerFile, maxPixelsPerFile = 0, maxTotalBytes = 0, maxEntries = 0 } = session.workflow.limits;
+  const values = { megabytes: maxBytesPerFile / 1e6, megapixels: maxPixelsPerFile / 1e6, total: bytes(maxTotalBytes), entries: maxEntries };
+  const running = state.job?.status === "running";
+  const reasons = { ...t.problems.reasons, ...(archives && t.problems.archives) };
+  if (items.length === 0) return null;
   return (
     <section className="problems" aria-labelledby="problems-title">
       <h2 id="problems-title">{t.problems.title}</h2>
       <ul>
-        {pack.problems.map(({ sourceId, reason }) => (
-          <li key={sourceId}>
-            <p><span className="mark-failed" /><strong><bdi>{pack.sources.find(({ id }) => id === sourceId)?.file.name}</bdi></strong></p>
-            <p>{say(t.problems.reasons[reason], limits)}</p>
-            <div className="row">
-              <ChooseFiles
-                multiple={false}
-                disabled={running}
-                onFiles={(files) => {
-                  session.remove([sourceId]);
-                  void session.add(files);
-                }}
-              >
-                {t.problems.replace}
-              </ChooseFiles>
-              <button type="button" disabled={running} onClick={() => session.remove([sourceId])}>{t.problems.skip}</button>
-            </div>
-          </li>
-        ))}
+        {items.map(({ sourceId, reason, entry }) => {
+          const path = state.sources.find(({ id }) => id === sourceId)?.path ?? "";
+          return (
+            <li key={`${sourceId}:${entry}`}>
+              <p><span className="mark-failed" /><strong><bdi>{entry ?? path}</bdi></strong></p>
+              {entry !== undefined && <p className="hint">{say(t.problems.inside, { archive: `\u2068${path}\u2069` })}</p>}
+              <p>{say(reasons[reason], values)}</p>
+              {entry === undefined && (
+                <div className="row">
+                  <ChooseFiles
+                    multiple={false}
+                    disabled={running}
+                    accept={accept}
+                    onFiles={(files) => {
+                      session.remove([sourceId]);
+                      void session.add(files);
+                    }}
+                  >
+                    {t.problems.replace}
+                  </ChooseFiles>
+                  <button type="button" disabled={running} onClick={() => session.remove([sourceId])}>{t.problems.skip}</button>
+                </div>
+              )}
+            </li>
+          );
+        })}
       </ul>
+      {more}
     </section>
   );
 }

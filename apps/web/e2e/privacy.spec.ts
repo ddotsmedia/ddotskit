@@ -25,7 +25,7 @@ test("nothing about a file leaves the page, the console or the browser's storage
   // Only DdotsKit's own program files may load after files are added.
   for (const { method, url, body } of requests.slice(before).filter(({ url }) => !url.startsWith("blob:"))) {
     expect({ method, body }).toEqual({ method: "GET", body: null });
-    expect(new URL(url).pathname).toMatch(/^\/(engine\/(pack|webp-encoder)\.[0-9a-f]{12}\.(worker\.js|wasm)|_next\/static\/[\w./~-]+)$/);
+    expect(new URL(url).pathname).toMatch(/^\/(engine\/(files|webp-encoder)\.[0-9a-f]{12}\.(worker\.js|wasm)|_next\/static\/[\w./~-]+)$/);
   }
   const everything = JSON.stringify([requests.filter(({ url }) => !url.startsWith("blob:")), messages, faults]);
   expect(everything).not.toMatch(/photo-0|damaged|no-pixels/);

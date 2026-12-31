@@ -56,7 +56,7 @@ test("a picture that fails while running can be replaced without redoing the oth
   await chooser.setFiles(photographs[1]!);
   await page.getByRole("button", { name: "Make 3 images" }).click();
   await expect(outcome(page)).toHaveText("6 images are ready");
-  await expect(page.getByText("Every photograph is complete.")).toBeVisible();
+  await expect(page.getByText("Everything is complete.")).toBeVisible();
 });
 
 test("cancel keeps finished images, and the rest can be made later", async ({ page }) => {

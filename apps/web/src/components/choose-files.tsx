@@ -1,20 +1,23 @@
 "use client";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { droppedFiles } from "../workspace/files.ts";
+import type { AddedFile } from "@ddotskit/tools/runtime";
+import { chosenFiles, droppedFiles } from "../workspace/files.ts";
 import { useLanguage } from "./language.tsx";
 import { useStarted } from "./use-started.ts";
-
-const accept = "image/jpeg,image/png,image/webp";
 
 export interface ChooseFilesProps {
   className?: string;
   multiple?: boolean;
   disabled?: boolean;
-  onFiles: (files: File[]) => void;
+  /** Types and extensions for the file window. Leave out for any file. */
+  accept?: string | undefined;
+  /** Opens a folder with everything inside it. */
+  folder?: boolean;
+  onFiles: (files: AddedFile[]) => void;
   children: ReactNode;
 }
 
-export function ChooseFiles({ className, multiple = true, disabled = false, onFiles, children }: ChooseFilesProps) {
+export function ChooseFiles({ className, multiple = true, disabled = false, accept, folder = false, onFiles, children }: ChooseFilesProps) {
   const input = useRef<HTMLInputElement>(null);
   const started = useStarted();
   return (
@@ -22,12 +25,13 @@ export function ChooseFiles({ className, multiple = true, disabled = false, onFi
       <button type="button" className={className} disabled={disabled || !started} data-starting={!started || undefined} onClick={() => input.current?.click()}>{children}</button>
       <input
         ref={input}
+        {...(folder && { webkitdirectory: "" })}
         hidden
         type="file"
         accept={accept}
         multiple={multiple}
         onChange={(event) => {
-          const files = [...(event.target.files ?? [])];
+          const files = chosenFiles(event.target.files);
           // Lets the same file be chosen again later.
           event.target.value = "";
           if (files.length > 0) onFiles(files);
@@ -38,7 +42,7 @@ export function ChooseFiles({ className, multiple = true, disabled = false, onFi
 }
 
 /** Accepts files dropped anywhere on the page. Stops the browser from opening them instead. */
-export function DropAnywhere({ disabled = false, onFiles }: { disabled?: boolean; onFiles: (files: File[]) => void }) {
+export function DropAnywhere({ disabled = false, onFiles }: { disabled?: boolean; onFiles: (files: AddedFile[]) => void }) {
   const { t } = useLanguage();
   const [over, setOver] = useState(false);
   useEffect(() => {

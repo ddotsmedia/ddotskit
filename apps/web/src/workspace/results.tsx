@@ -1,82 +1,89 @@
 "use client";
-import { outputStatus, type PackSnapshot } from "@ddotskit/tools/website-pack";
+import { outputStatus, type Session, type Snapshot } from "@ddotskit/tools/runtime";
 import { useEffect, useRef, useState } from "react";
 import { ChooseFiles } from "../components/choose-files.tsx";
 import { useLanguage } from "../components/language.tsx";
-import { download } from "./files.ts";
+import { ContinueWith } from "./continue-with.tsx";
+import { download, lastPart } from "./files.ts";
 import { Problems } from "./problems.tsx";
-import { getPackSession } from "./session.ts";
+import type { Take } from "./take.tsx";
+import type { ToolUi } from "./ui.ts";
 
 const shownAtFirst = 5;
 
 export interface ResultsProps {
-  pack: PackSnapshot;
-  exported: boolean;
-  onExport: () => void;
+  ui: ToolUi;
+  accept: string | undefined;
+  session: Session<unknown>;
+  state: Snapshot<unknown>;
+  take: Take;
   onEdit: () => void;
 }
 
-export function Results({ pack, exported, onExport, onEdit }: ResultsProps) {
+export function Results({ ui, accept, session, state, take, onEdit }: ResultsProps) {
   const { t, say, bytes } = useLanguage();
-  const session = getPackSession();
+  const words = t.work[ui.kind];
   const [showAll, setShowAll] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   // Screen readers continue from the outcome, not from the button that has gone.
   useEffect(() => heading.current?.focus(), []);
 
-  const ready = pack.plan.outputs.flatMap((output) => {
-    const content = pack.outputs.get(output.id);
-    return content ? [{ output, content }] : [];
+  const ready = state.outputs.flatMap((output) => {
+    const result = state.results.get(output.id);
+    return result ? [{ output, result }] : [];
   });
-  const missing = pack.plan.outputs.length - ready.length;
-  const total = ready.reduce((sum, { content }) => sum + content.size, 0);
-  const cancelled = pack.job?.status === "cancelled";
+  const missing = state.outputs.length - ready.length;
+  const cancelled = state.job?.status === "cancelled";
+  const overLimit = ready.filter(({ result }) => result.note === "over-limit").length;
+  const { kilobytes } = state.settings as { kilobytes?: number };
   const summary = [
-    pack.problems.length > 0 && say(t.results.problems, { count: pack.problems.length }),
+    state.problems.length > 0 && say(t.results.problems, { count: state.problems.length }),
+    overLimit > 0 && kilobytes && say(t.compress.missed, { count: overLimit, limit: bytes(kilobytes * 1000) }),
     cancelled && missing > 0 && t.results.cancelled,
   ].filter(Boolean);
-
-  const exportButton = (
-    <button type="button" className="primary" disabled={ready.length === 0 || pack.exporting} onClick={onExport}>
-      {pack.exporting ? t.pack.preparing : t.results.export}
-    </button>
-  );
+  const takeButton = <button type="button" className="primary" disabled={take.disabled} onClick={take.run}>{take.label}</button>;
 
   return (
     <div className="done">
       <div className="outcome">
         <div className="mini-dots" aria-hidden="true">
-          {pack.plan.outputs.map(({ id }) => <i key={id} data-status={outputStatus(pack, id)} />)}
+          {state.outputs.slice(0, 200).map(({ id }) => <i key={id} data-status={outputStatus(state, id)} />)}
         </div>
         <div>
-          <h1 ref={heading} tabIndex={-1}>{ready.length > 0 ? say(t.results.ready, { count: ready.length }) : t.results.none}</h1>
+          <h1 ref={heading} tabIndex={-1}>{ready.length > 0 ? say(words.ready, { count: ready.length }) : words.none}</h1>
           <p>{summary.length > 0 ? summary.join(" ") : t.results.allGood}</p>
         </div>
         <div className="take">
-          {exportButton}
-          <small role="status">{pack.exportFailed ? t.pack.exportFailed : exported ? t.results.exported : ready.length > 0 && say(t.results.manifest, { size: bytes(total) })}</small>
+          {takeButton}
+          <small role="status">{take.note}</small>
         </div>
       </div>
       <div className="report">
         {ready.length > 0 && (
           <section className="receipt panel">
             <h2>{t.results.receipt}</h2>
-            <table>
+            <table data-kind={ui.kind}>
               <thead>
                 <tr>
                   <th scope="col">{t.results.columns.file}</th>
-                  <th scope="col">{t.results.columns.dimensions}</th>
+                  {ui.kind === "images" && <th scope="col">{t.results.columns.dimensions}</th>}
                   <th scope="col">{t.results.columns.size}</th>
                   <th scope="col">{t.results.columns.check}</th>
                 </tr>
               </thead>
               <tbody>
-                {(showAll ? ready : ready.slice(0, shownAtFirst)).map(({ output, content }) => (
+                {(showAll ? ready : ready.slice(0, shownAtFirst)).map(({ output, result }) => (
                   <tr key={output.id}>
-                    <td><button type="button" className="link" aria-label={say(t.results.save, { file: output.name })} onClick={() => download(content, output.name)}><bdi>{output.name}</bdi></button></td>
-                    <td><bdi dir="ltr">{output.width} × {output.height}</bdi></td>
-                    <td>{bytes(content.size)}</td>
-                    <td><span className="mark-checked" /><span className="check-text">{t.results.checked}</span></td>
+                    <td><button type="button" className="link" aria-label={say(t.results.save, { file: output.name })} onClick={() => download(result.content, lastPart(output.name))}><bdi>{output.name}</bdi></button></td>
+                    {ui.kind === "images" && <td><bdi dir="ltr">{result.width} × {result.height}</bdi></td>}
+                    <td>{bytes(result.content.size)}</td>
+                    <td>
+                      {result.note === "over-limit" ? (
+                        <><span className="mark-failed" /><span className="check-text" data-over>{t.compress.over}</span></>
+                      ) : (
+                        <><span className="mark-checked" /><span className="check-text">{words.checked}</span></>
+                      )}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -85,27 +92,29 @@ export function Results({ pack, exported, onExport, onEdit }: ResultsProps) {
           </section>
         )}
         <div className="aside">
-          <Problems pack={pack} />
+          <ContinueWith workflow={session.workflow} state={state} />
+          <Problems session={session} state={state} accept={accept} archives={ui.opens === "archives"} />
           {missing > 0 && (
             <button type="button" onClick={() => void session.run()}>
-              {say(cancelled ? t.results.rest : t.results.retry, { count: missing })}
+              {say(cancelled ? words.rest : words.retry, { count: missing })}
             </button>
           )}
           <section className="stack">
             <button type="button" onClick={onEdit}>{t.results.edit}</button>
             <ChooseFiles
+              accept={accept}
               onFiles={(files) => {
                 session.clear();
                 void session.add(files);
               }}
             >
-              {t.results.again}
+              {words.again}
             </ChooseFiles>
             <p className="hint">{t.results.againHint}</p>
           </section>
         </div>
       </div>
-      <div className="actions small-only">{exportButton}</div>
+      <div className="actions small-only">{takeButton}</div>
     </div>
   );
 }

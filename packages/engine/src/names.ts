@@ -1,6 +1,3 @@
-export const nameTokens = ["base", "width", "height", "format", "index"] as const;
-export type NameToken = (typeof nameTokens)[number];
-
 const longestName = 120;
 // Windows refuses these whatever their extension is.
 const reserved = /^(con|prn|aux|nul|com\d|lpt\d)$/i;
@@ -25,28 +22,57 @@ export function baseName(fileName: string): string {
   return safeName(dot > 0 ? name.slice(0, dot) : name);
 }
 
-export function unknownTokens(pattern: string): string[] {
-  return [...pattern.matchAll(/\{([^{}]*)\}/g)].map((match) => match[1]!).filter((token) => !nameTokens.includes(token as NameToken));
+/** Returns the extension with its dot, or nothing for names such as `README` and `.env`. */
+export function extensionOf(fileName: string): string {
+  const name = fileName.split(/[\\/]/).at(-1) ?? "";
+  const dot = name.lastIndexOf(".");
+  return dot > 0 && dot < name.length - 1 ? `.${safeName(name.slice(dot + 1))}` : "";
 }
 
-export function applyPattern(pattern: string, values: Readonly<Record<NameToken, string | number>>): string {
-  return safeName(pattern.replace(/\{(\w+)\}/g, (whole, token: string) => (Object.hasOwn(values, token) ? String(values[token as NameToken]) : whole)));
+/** Makes a path inside an archive safe. Returns undefined when it tries to leave its folder. */
+export function safePath(path: string): string | undefined {
+  const parts = path.replaceAll("\\", "/").split("/");
+  if (parts[0] === "" || /^[a-z]:$/i.test(parts[0]!) || parts.includes("..")) return undefined;
+  const kept = parts.filter((part) => part !== "" && part !== ".");
+  return kept.length === 0 ? undefined : kept.map(safePart).join("/");
 }
+
+/** Keeps the leading dot of names such as `.htaccess`, which archives hold on purpose. */
+const safePart = (part: string) => (/^\.[^.\s]/.test(part) ? `.${safeName(part.slice(1))}` : safeName(part));
+
+export function unknownTokens(pattern: string, known: readonly string[]): string[] {
+  return [...pattern.matchAll(/\{([^{}]*)\}/g)].map((match) => match[1]!).filter((token) => !known.includes(token));
+}
+
+export function applyPattern(pattern: string, values: Readonly<Record<string, string | number>>): string {
+  return safeName(pattern.replace(/\{(\w+)\}/g, (whole, token: string) => (Object.hasOwn(values, token) ? String(values[token]) : whole)));
+}
+
+const sameName = (name: string) => name.normalize("NFC").toLowerCase();
 
 /**
  * Keeps the first use of a name and numbers the rest. Names that differ only in letter case count as
  * equal, because Windows and macOS would overwrite one with the other.
  */
-export function uniqueNames(names: readonly string[]): string[] {
-  const key = (name: string) => name.toLowerCase();
-  const wanted = new Set(names.map(key));
+export function uniqueNames(names: readonly string[], numbered = (name: string, number: number) => `${name}-${number}`): string[] {
+  const wanted = new Set(names.map(sameName));
   const used = new Set<string>();
+  // Remembers where counting stopped, so thousands of equal names stay fast.
+  const next = new Map<string, number>();
   return names.map((name) => {
     let candidate = name;
-    for (let number = 2; used.has(key(candidate)) || (candidate !== name && wanted.has(key(candidate))); number++) {
-      candidate = `${name}-${number}`;
-    }
-    used.add(key(candidate));
+    let number = next.get(sameName(name)) ?? 2;
+    while (used.has(sameName(candidate)) || (candidate !== name && wanted.has(sameName(candidate)))) candidate = numbered(name, number++);
+    next.set(sameName(name), number);
+    used.add(sameName(candidate));
     return candidate;
+  });
+}
+
+/** Puts the number before the extension: `photo-2.jpg`. */
+export function uniqueFileNames(paths: readonly string[]): string[] {
+  return uniqueNames(paths, (path, number) => {
+    const extension = extensionOf(path);
+    return `${path.slice(0, path.length - extension.length)}-${number}${extension}`;
   });
 }

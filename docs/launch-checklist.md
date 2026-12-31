@@ -4,14 +4,14 @@ A tool moves to Done only when its route, contract tests, limits, sample, guidan
 
 | ID | Studio | Tool | Status |
 |---|---|---|---|
-| I01 | Image | Resize | Works in the website image pack |
-| I02 | Image | Crop | Not started |
-| I03 | Image | Convert | Works in the website image pack |
-| I04 | Image | Compress to a target size | Not started |
-| F01 | Files | Batch rename | Works in the website image pack |
-| F02 | Files | Find duplicates | Not started |
-| F03 | Files | Create ZIP | Works in the website image pack |
-| F04 | Files | Extract ZIP | Not started |
+| I01 | Image | Resize | Done in Phase 2, `apps/web/e2e/tools.spec.ts` |
+| I02 | Image | Crop | Done in Phase 2, `apps/web/e2e/tools.spec.ts` |
+| I03 | Image | Convert | Done in Phase 2, `apps/web/e2e/tools.spec.ts` |
+| I04 | Image | Compress to a target size | Done in Phase 2, `apps/web/e2e/tools.spec.ts` |
+| F01 | Files | Batch rename | Done in Phase 2, `apps/web/e2e/tools.spec.ts` |
+| F02 | Files | Find duplicates | Done in Phase 2, `apps/web/e2e/tools.spec.ts` |
+| F03 | Files | Create ZIP | Done in Phase 2, `apps/web/e2e/tools.spec.ts` |
+| F04 | Files | Extract ZIP | Done in Phase 2, `apps/web/e2e/tools.spec.ts` |
 | P01 | PDF | Merge | Not started |
 | P02 | PDF | Split | Not started |
 | P03 | PDF | Rotate | Not started |
@@ -28,3 +28,5 @@ A tool moves to Done only when its route, contract tests, limits, sample, guidan
 | G02 | Design | Contrast check | Not started |
 | G03 | Design | Favicon pack | Not started |
 | G04 | Design | Social sizes | Not started |
+
+Done does not include the checks that need people: real phones, a screen reader and a native Arabic reviewer.

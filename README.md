@@ -2,7 +2,7 @@
 
 A browser toolkit by Ddotsmedia Technologies LLC that processes files on the user's own device.
 
-This repository is at Phase 1. The website image pack works: it resizes, converts, renames and zips a batch of photographs. Nothing here deploys.
+This repository is at Phase 2. The website image pack and eight single tools work: resize, crop, convert and compress images, rename files, find duplicates, and create and extract ZIP files. Nothing here deploys.
 
 ## Set up
 
@@ -26,16 +26,16 @@ pnpm e2e         # the website, including Demonstration A
 pnpm trials      # the libraries
 ```
 
-Set `CHROME_PATH` to run the browser tests in an installed Chrome only.
+Set `SITE_URL` when building to also write `sitemap.xml`. Set `CHROME_PATH` to run the browser tests in an installed Chrome only.
 
 ## Layout
 
 | Folder | Contents |
 |---|---|
 | `apps/web` | The website |
-| `packages/tools` | The website image pack: planning, worker and session |
+| `packages/tools` | Every tool, and the engine and worker that run them |
 | `packages/codecs` | Reading, writing and checking images and ZIP files |
-| `packages/fixtures` | Synthetic test images |
+| `packages/fixtures` | Synthetic test images and the website's sample files |
 | `packages/registry` | What a tool must declare, and how tools are matched to files |
 | `packages/engine` | Job states, recipes and file names |
 | `packages/ui` | Design tokens and components |

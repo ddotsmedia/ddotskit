@@ -25,8 +25,8 @@ describe("messages", () => {
   it("covers every message and placeholder in Arabic", () => compare(en as unknown as Tree, ar as unknown as Tree, "messages"));
 
   it("chooses the right plural form", () => {
-    expect([1, 2, 3, 11, 100].map((count) => formatMessage("ar", ar.images, { count }))).toEqual(["صورة واحدة", "صورتان", "3 صور", "11 صورة", "100 صورة"]);
-    expect([1, 2].map((count) => formatMessage("en", en.images, { count }))).toEqual(["1 image", "2 images"]);
+    expect([1, 2, 3, 11, 100].map((count) => formatMessage("ar", ar.counts.images, { count }))).toEqual(["صورة واحدة", "صورتان", "3 صور", "11 صورة", "100 صورة"]);
+    expect([1, 2].map((count) => formatMessage("en", en.counts.images, { count }))).toEqual(["1 image", "2 images"]);
   });
 
   it("writes sizes in decimal units", () => {

@@ -1,26 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { z } from "zod";
-import { createRegistry, defineTool, type ToolManifest } from "./index.ts";
+import { createRegistry, manifestSchema, type ManifestData } from "./index.ts";
 
-const tool = (over: Partial<ToolManifest> = {}) =>
-  defineTool({
+const tool = (over: Partial<ManifestData> = {}) =>
+  manifestSchema.parse({
     id: "I01",
     version: 1,
     slug: "resize-image",
     studio: "image",
-    titleKey: "tools.resize.title",
-    aliasKeys: [],
     acceptedTypes: ["image/*"],
     outputTypes: ["image/webp"],
     mode: "on-device",
     limits: { maxFiles: 10, maxBytesPerFile: 1000 },
     capabilities: ["batch"],
-    settingsSchema: z.unknown(),
-    loadProcessor: () => Promise.reject(new Error("not needed here")),
     ...over,
   });
 
-describe("defineTool", () => {
+describe("manifestSchema", () => {
   it.each([
     ["an unsafe slug", { slug: "Resize Image" }],
     ["a missing limit", { limits: { maxFiles: 0, maxBytesPerFile: 1 } }],
@@ -51,5 +46,8 @@ describe("createRegistry", () => {
   it("finds tools that can continue from a result", () => {
     expect(registry.continuations(resize)).toEqual([zip]);
     expect(registry.continuations(zip)).toEqual([]);
+    const rename = tool({ id: "F01", slug: "rename", acceptedTypes: ["*/*"], outputTypes: ["*/*"] });
+    expect(createRegistry([resize, zip, rename]).continuations(zip)).toEqual([rename]);
+    expect(createRegistry([resize, zip, rename]).continuations(rename)).toEqual([]);
   });
 });

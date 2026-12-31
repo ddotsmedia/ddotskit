@@ -1,3 +1,3 @@
-import type { OutputType } from "@ddotskit/tools/website-pack";
+import type { imageTypes } from "@ddotskit/tools/image";
 
-export const formatNames: Record<OutputType, string> = { "image/webp": "WebP", "image/jpeg": "JPEG", "image/png": "PNG" };
+export const formatNames: Record<(typeof imageTypes)[number], string> = { "image/webp": "WebP", "image/jpeg": "JPEG", "image/png": "PNG" };
