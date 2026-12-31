@@ -53,7 +53,8 @@ export async function installStudio(list: OfflineList, studio: Studio, onProgres
   await navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" });
   await navigator.serviceWorker.ready;
   // Asks the browser not to clear the files when space runs low. It may refuse.
-  await navigator.storage?.persist?.().catch(() => false);
+  // Firefox asks the person first, and the studio is ready whatever the answer is, so nothing waits for it.
+  void navigator.storage?.persist?.().catch(() => false);
 }
 
 export async function removeStudio(list: OfflineList, studio: Studio): Promise<void> {
