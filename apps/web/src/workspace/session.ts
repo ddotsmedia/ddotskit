@@ -14,7 +14,7 @@ function loadWebpEncoder(): Promise<ArrayBuffer> {
 }
 
 /** Next.js replaces each name with its value, so they cannot be looked up in a loop. */
-const workers = { files: process.env.NEXT_PUBLIC_FILE_WORKER, pdf: process.env.NEXT_PUBLIC_PDF_WORKER, tables: process.env.NEXT_PUBLIC_TABLE_WORKER };
+const workers = { files: process.env.NEXT_PUBLIC_FILE_WORKER, pdf: process.env.NEXT_PUBLIC_PDF_WORKER, tables: process.env.NEXT_PUBLIC_TABLE_WORKER, data: process.env.NEXT_PUBLIC_DATA_WORKER };
 
 function readDevice() {
   if (typeof window === "undefined") return { cores: 1, phone: true };

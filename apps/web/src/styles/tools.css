@@ -16,7 +16,7 @@
 .finder-bar > label { grid-column: 1 / -1; font-weight: 600; }
 input[type="search"] { width: 100%; min-height: 52px; padding: 8px 18px; color: var(--ink); background: var(--surface); border: 1.5px solid var(--control); border-radius: var(--radius-control); font: inherit; font-size: 18px; }
 input::placeholder { color: var(--ink-soft); opacity: 1; }
-.finder .segments[data-count] { grid-template-columns: repeat(5, auto); }
+.finder .segments[data-count] { grid-template-columns: repeat(7, auto); }
 .finder .segments { min-height: 52px; background: var(--surface); }
 .finder .segments span { height: 100%; }
 .catalog { max-width: 1280px; margin-inline: auto; padding: 48px 48px 96px; }

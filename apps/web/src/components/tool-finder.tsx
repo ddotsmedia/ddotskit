@@ -6,7 +6,7 @@ import type { ToolCard } from "./tool-cards.ts";
 import { ToolList } from "./tool-list.tsx";
 import { useStarted } from "./use-started.ts";
 
-const studios = ["all", "image", "files", "pdf", "tables"] as const;
+const studios = ["all", "image", "files", "pdf", "tables", "developer", "design"] as const;
 
 /** Search and studio filter. Used by the Tools page and by the search window. */
 export function ToolFinder({ cards, onFollow }: { cards: readonly ToolCard[]; onFollow?: () => void }) {

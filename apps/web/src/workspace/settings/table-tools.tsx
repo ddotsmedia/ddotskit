@@ -4,19 +4,7 @@ import { columnsOf, delimiters, encodings, sheetOf, type CompareSettings, type C
 import { useId, type ReactNode } from "react";
 import { useLanguage } from "../../components/language.tsx";
 import type { PanelProps } from "../ui.ts";
-import { Segments, Tick } from "./fields.tsx";
-
-function Choice<Value extends string>({ label, value, options, onChange }: { label: string; value: Value; options: readonly { value: Value; label: string }[]; onChange: (value: Value) => void }) {
-  const id = useId();
-  return (
-    <div className="field">
-      <label htmlFor={id}><h3>{label}</h3></label>
-      <select id={id} value={value} onChange={(event) => onChange(event.target.value as Value)}>
-        {options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-      </select>
-    </div>
-  );
-}
+import { Choice, Segments, Tick } from "./fields.tsx";
 
 interface Reading {
   encoding: Encoding | "auto";

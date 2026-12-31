@@ -26,7 +26,7 @@ function watch(page: Page) {
       // Only DdotsKit's own program files may load after files are added.
       for (const { method, url, body } of requests.slice(before).filter((request) => own.includes(request))) {
         expect({ method, body }).toEqual({ method: "GET", body: null });
-        expect(new URL(url).pathname).toMatch(/^\/(engine\/((files|pdf|tables|pdf-view|webp-encoder)\.[0-9a-f]{12}\.(worker\.js|wasm)|pdf-[\d.]+\/(cmaps|standard_fonts|wasm)\/[\w.-]+)|_next\/static\/[\w./~-]+)$/);
+        expect(new URL(url).pathname).toMatch(/^\/(engine\/((files|pdf|tables|data|pdf-view|webp-encoder)\.[0-9a-f]{12}\.(worker\.js|wasm)|pdf-[\d.]+\/(cmaps|standard_fonts|wasm)\/[\w.-]+)|_next\/static\/[\w./~-]+)$/);
       }
       expect(JSON.stringify([own, messages, faults])).not.toMatch(secret);
       expect(faults).toEqual([]);
@@ -44,6 +44,20 @@ test("nothing about a file leaves the page, the console or the browser's storage
   await make(page);
   await expect(outcome(page)).toHaveText("9 images are ready", { timeout: 30_000 });
   await exportPack(page);
+  await watched.check(before);
+});
+
+test("pasted text stays on the page", async ({ page }) => {
+  const watched = watch(page);
+  await page.goto("/tools/format-json/");
+  await expect(page.getByRole("button", { name: "Choose JSON files" })).toBeEnabled();
+  const before = watched.requests.length;
+  await page.getByLabel("Or paste your JSON here").fill('{"salaries": {"Haddad": 1,}}');
+  await page.getByRole("button", { name: "Use this text" }).click();
+  await expect(page.getByText("Remove the comma after the last item.")).toBeVisible();
+  await page.getByLabel("Allow comments and trailing commas").check();
+  await page.getByRole("button", { name: "Make 1 file" }).click();
+  await expect(outcome(page)).toHaveText("1 file is ready");
   await watched.check(before);
 });
 
@@ -72,7 +86,7 @@ test("neither a PDF, its password nor a table leaves the page", async ({ page })
   await watched.check(before);
 });
 
-for (const kind of ["files", "pdf", "tables", "pdf-view"]) {
+for (const kind of ["files", "pdf", "tables", "data", "pdf-view"]) {
   test(`the browser blocks the ${kind} worker from the network`, async ({ page, request }) => {
     // A worker of the test's own, because the page stops its workers as soon as they have finished.
     const file = readdirSync(new URL("../out/engine", import.meta.url)).find((name) => name.startsWith(`${kind}.`) && name.endsWith(".worker.js"))!;

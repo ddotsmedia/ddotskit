@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { addFiles, edge, make, outcome, photographs } from "./pack.ts";
 
-const tools = ["resize-images", "crop-images", "convert-images", "compress-images", "rename-files", "find-duplicate-files", "create-zip", "extract-zip", "merge-pdf", "split-pdf", "rotate-pdf", "reorder-pdf", "csv-to-excel", "excel-to-csv", "remove-duplicate-rows", "compare-tables"];
+const tools = ["resize-images", "crop-images", "convert-images", "compress-images", "rename-files", "find-duplicate-files", "create-zip", "extract-zip", "merge-pdf", "split-pdf", "rotate-pdf", "reorder-pdf", "csv-to-excel", "excel-to-csv", "remove-duplicate-rows", "compare-tables", "format-json", "validate-json", "compare-json", "json-to-csv", "image-palette", "contrast-checker", "favicon-generator", "social-media-images"];
 const pages = ["/", "/tools/", "/website-image-pack/", ...tools.map((slug) => `/tools/${slug}/`), "/recipes/", "/privacy/", "/settings/"];
 
 async function expectAccessible(page: Page) {
@@ -31,7 +31,8 @@ for (const [colorScheme, prefix] of [["light", ""], ["dark", "/ar"], ["dark", ""
   }
 }
 
-for (const slug of tools) {
+// The contrast checker takes no files. The tests of its page above already see all of it.
+for (const slug of tools.filter((slug) => slug !== "contrast-checker")) {
   test(`${slug} is accessible with sample files open`, async ({ page }) => {
     await page.goto(`/tools/${slug}/`);
     await page.getByRole("button", { name: "Try it with sample files" }).click();
@@ -51,6 +52,20 @@ for (const slug of tools) {
     await expectNoSideways(page);
   });
 }
+
+test("an error in JSON is accessible, and so is the box that corrects it", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto("/tools/format-json/");
+  await expect(page.getByRole("button", { name: "Choose JSON files" })).toBeEnabled();
+  await page.getByLabel("Or paste your JSON here").fill('{"a": 1 "b": 2}');
+  await page.getByRole("button", { name: "Use this text" }).click();
+  await expect(page.getByText("A comma is missing before this.")).toBeVisible();
+  await expectAccessible(page);
+  await page.getByRole("button", { name: "Edit text of pasted.json" }).click();
+  await expect(page.getByLabel("Edit text")).toHaveValue('{"a": 1 "b": 2}');
+  await expectAccessible(page);
+  await expectNoSideways(page);
+});
 
 test("the workspace and results are accessible with files open", async ({ page }) => {
   await page.goto("/website-image-pack/");

@@ -300,6 +300,9 @@ importers:
       '@cantoo/pdf-lib':
         specifier: 2.11.1
         version: 2.11.1(html-entities@2.6.3)
+      '@cfworker/json-schema':
+        specifier: 4.2.0
+        version: 4.2.0
       '@jsquash/webp':
         specifier: 1.5.0
         version: 1.5.0
@@ -560,6 +563,9 @@ packages:
     resolution: {integrity: sha512-lYuRJFfXgoP8WVE8HYSeoLfDcnSXmjMLmdZS7YvmYHngbcZfiqDOruHrZBqjYizkrNa4ad1yW4WCrPYyb26T3Q==}
     peerDependencies:
       html-entities: '>=2.3.2'
+
+  '@cfworker/json-schema@4.2.0':
+    resolution: {integrity: sha512-k6JlpjyFdPKZt9C1FjL2DXIh8ntcPIaPOjlhjv/XvqF5usnJAFaHw3yXB8WOTO9OIjaw40S6Uzfhx7E0ILHzsw==}
 
   '@emnapi/core@1.11.0':
     resolution: {integrity: sha512-l9Oo58x0HOP5znGzVhYW9U3e5wVuA4LAZU2AGezTmkhO1CgQRFDhDg4nneHsu/t3WniXg9QrG2nIXL/ZS8ln8Q==}
@@ -2933,6 +2939,8 @@ snapshots:
       html-entities: 2.6.3
       node-html-better-parser: 1.5.9
       tslib: 2.9.1
+
+  '@cfworker/json-schema@4.2.0': {}
 
   '@emnapi/core@1.11.0':
     dependencies:

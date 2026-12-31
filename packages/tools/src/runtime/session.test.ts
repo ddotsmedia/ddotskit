@@ -37,7 +37,7 @@ class FakeWorker implements WorkerLike {
         const isLocked = request.input.file.name.startsWith("locked") && request.input.password !== "right";
         this.#send({ type: "done", value: isLocked ? "locked" : { pdf: { pages: Array(number).fill({ width: 1, height: 1 }), signed: false, form: false, secured: false } } });
       } else if (request.inspection === "table") {
-        const { delimiter } = request.options!.read;
+        const { delimiter } = request.options!.read!;
         this.#send({ type: "done", value: { table: { sheets: [{ name: "S", rows: 1, width: 1, first: ["a"], preview: [["a"]] }], delimiter: delimiter === "auto" ? "," : delimiter } } });
       } else if (request.inspection === "content") this.#send({ type: "done", value: { fingerprint: String(number) } });
       else this.#send({ type: "done", value: { entries: Array.from({ length: number }, (_, at) => entry(`file-${at}.txt`)) } });

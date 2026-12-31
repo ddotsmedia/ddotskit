@@ -33,6 +33,8 @@ interface UiParts<Settings> {
   opens: Opens;
   samples: readonly string[];
   archiveName: string;
+  /** Works on settings alone, without files. */
+  standalone?: boolean;
   /** Several outputs per file, or a ZIP is the point, so one file is never offered on its own. */
   alwaysZip?: boolean;
 }

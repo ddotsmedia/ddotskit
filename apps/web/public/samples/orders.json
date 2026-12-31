@@ -1,0 +1,82 @@
+{
+  "shop": "Three Dots Lighting",
+  "currency": "AED",
+  "orders": [
+    {
+      "id": "00118",
+      "customer": {
+        "name": "Sara Haddad",
+        "city": "Dubai"
+      },
+      "items": [
+        {
+          "name": "Desk lamp",
+          "pieces": 2,
+          "price": 189.5
+        },
+        {
+          "name": "Bulb",
+          "pieces": 6,
+          "price": 12
+        }
+      ],
+      "tags": [
+        "gift"
+      ],
+      "paid": true
+    },
+    {
+      "id": "00119",
+      "customer": {
+        "name": "Omar Nasser",
+        "city": "Sharjah"
+      },
+      "items": [
+        {
+          "name": "Floor lamp",
+          "pieces": 1,
+          "price": 420
+        }
+      ],
+      "tags": [],
+      "paid": false
+    },
+    {
+      "id": "00120",
+      "customer": {
+        "name": "ليلى منصور",
+        "city": "أبوظبي"
+      },
+      "items": [
+        {
+          "name": "Wall light",
+          "pieces": 4,
+          "price": 145.25
+        }
+      ],
+      "tags": [
+        "express",
+        "invoice"
+      ],
+      "paid": true
+    },
+    {
+      "id": "00121",
+      "customer": {
+        "name": "Priya Menon",
+        "city": "Dubai"
+      },
+      "items": [
+        {
+          "name": "Desk lamp",
+          "pieces": 0,
+          "price": 189.5
+        }
+      ],
+      "tags": [
+        "express"
+      ],
+      "paid": true
+    }
+  ]
+}

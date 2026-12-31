@@ -9,6 +9,7 @@ import { ContinueWith } from "./continue-with.tsx";
 import { loadSamples } from "./files.ts";
 import { openFromAddress, openRecipes } from "./open-recipe.ts";
 import { opens } from "./opens.ts";
+import { PasteText } from "./paste-text.tsx";
 import { Problems } from "./problems.tsx";
 import { Results } from "./results.tsx";
 import { canProcessFiles, openSession } from "./session.ts";
@@ -104,11 +105,11 @@ export function Workspace({ slug }: { slug: Slug }) {
   };
   const panel = { session, state, running, shown };
   const { View, Settings } = ui;
-  const empty = sources.length === 0;
+  const empty = sources.length === 0 && !ui.standalone;
 
   return (
     <div className="work">
-      <DropAnywhere disabled={running || !supported} onFiles={add} />
+      {!ui.standalone && <DropAnywhere disabled={running || !supported} onFiles={add} />}
       <div className="title-row">
         <h1>{text.name}</h1>
         <p className="local"><i />{t.work.local}</p>
@@ -136,6 +137,7 @@ export function Workspace({ slug }: { slug: Slug }) {
                   </div>
                   <p className="hint">{say(t.files.formats[open.formats], { pages: limits.maxPagesPerFile ?? 0, files: limits.maxFiles, megabytes: limits.maxBytesPerFile / 1e6 })}</p>
                   <button type="button" className="link" disabled={!started} onClick={() => void addSamples()}>{t.files.sample}</button>
+                  {"paste" in open && <PasteText name={open.paste} disabled={!started} onFiles={add} />}
                 </>
               )}
             </section>
@@ -143,7 +145,7 @@ export function Workspace({ slug }: { slug: Slug }) {
             <>
               <View {...panel} />
               <Problems session={session} state={state} accept={accept} opens={ui.opens} />
-              {!needsRun && <ContinueWith workflow={session.workflow} state={state} />}
+              {!needsRun && !ui.standalone && <ContinueWith workflow={session.workflow} state={state} />}
             </>
           )}
         </div>
@@ -155,7 +157,7 @@ export function Workspace({ slug }: { slug: Slug }) {
           </section>
         )}
       </div>
-      {!empty && (
+      {!empty && !ui.standalone && (
         <div className="actions">
           {!needsRun && take.note && <small role="status">{take.note}</small>}
           {running && <button type="button" onClick={() => session.cancel()}>{t.work.cancel}</button>}

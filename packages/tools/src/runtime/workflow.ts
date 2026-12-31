@@ -1,11 +1,14 @@
 import type { Area } from "@ddotskit/codecs/image";
 import type { ImageInfo, ImageType } from "@ddotskit/codecs/probe";
+import type { SchemaProblem } from "@ddotskit/codecs/json-schema";
 import type { PageChoice, PdfFacts } from "@ddotskit/codecs/pdf";
+import type { Swatch } from "@ddotskit/codecs/palette";
 import type { ArchiveEntry } from "@ddotskit/codecs/zip";
 import type { Recipe } from "@ddotskit/engine";
 import { recipeSchemaVersion } from "@ddotskit/engine";
 import { manifestSchema, type Limits, type ManifestData } from "@ddotskit/registry";
 import { z } from "zod";
+import type { JsonFacts, JsonInspect, JsonTask } from "../data/task.ts";
 import type { TableFacts, TableTask, UniqueRule } from "../tables/task.ts";
 
 // Code must run without `eval`, which Zod otherwise uses.
@@ -24,20 +27,34 @@ export type Task =
       background: string;
       limit?: { maxBytes: number; mayShrink: boolean };
     }
+  | {
+      kind: "icon";
+      sizes: number[];
+      /** Empty space on each side, in percent of the icon. */
+      padding: number;
+      /** Leaves the space see-through when null. */
+      fill: string | null;
+      format: "image/png" | "image/x-icon";
+    }
+  /** Text that the plan already knows in full. */
+  | { kind: "text"; text: string; type: string }
   | { kind: "entry"; entry: ArchiveEntry }
   | { kind: "pdf"; pages: PageChoice[] }
-  | TableTask;
+  | TableTask
+  | JsonTask;
 
 /** What must be known about a file before planning. */
-export type Inspection = "none" | "image" | "content" | "archive" | "pdf" | "table";
+export type Inspection = "none" | "image" | "palette" | "content" | "archive" | "pdf" | "table" | "json";
 
 export interface Facts {
   image?: ImageInfo;
+  palette?: Swatch[];
   /** SHA-256 of the whole file. */
   fingerprint?: string;
   entries?: ArchiveEntry[];
   pdf?: PdfFacts;
   table?: TableFacts;
+  json?: JsonFacts;
 }
 
 export interface PageRef {
@@ -45,6 +62,13 @@ export interface PageRef {
   page: number;
   /** Clockwise degrees. */
   turn: number;
+}
+
+/** The visible part of a picture: its centre as shares of the picture, and how far it is enlarged. */
+export interface Frame {
+  x: number;
+  y: number;
+  zoom: number;
 }
 
 /**
@@ -58,6 +82,10 @@ export interface Edits {
   sheets?: Record<string, string>;
   /** Repeated rows that the person decided to keep. Numbered from 0 within the sheet. */
   keptRows?: Record<string, number[]>;
+  /** The file that holds the rules for the others. */
+  schema?: string;
+  /** The visible part of each picture in each size. */
+  frames?: Record<string, Record<string, Frame>>;
   /** Compares the second file with the first. */
   swapped?: boolean;
 }
@@ -85,7 +113,7 @@ export interface PlannedOutput {
   task?: Task;
 }
 
-export type PlanProblem = "too-small" | "unsafe-path" | "encrypted" | "link" | "method" | "page-range" | "missing-columns" | "empty";
+export type PlanProblem = "too-small" | "unsafe-path" | "encrypted" | "link" | "method" | "page-range" | "missing-columns" | "missing-list" | "empty" | "invalid-json" | "transparent" | SchemaProblem;
 
 export interface Plan {
   outputs: PlannedOutput[];
@@ -93,8 +121,8 @@ export interface Plan {
   problems?: { sourceId: string; reason: PlanProblem; entry?: string }[];
 }
 
-export type WorkerKind = "files" | "pdf" | "tables";
-export type InspectOptions = Pick<TableTask, "read"> & { unique?: UniqueRule };
+export type WorkerKind = "files" | "pdf" | "tables" | "data";
+export type InspectOptions = Partial<Pick<TableTask, "read">> & { unique?: UniqueRule; palette?: { count: number }; json?: JsonInspect };
 
 /** Everything the shared workspace needs to run a tool or a fixed series of tools. */
 export interface Workflow<Settings = unknown> {

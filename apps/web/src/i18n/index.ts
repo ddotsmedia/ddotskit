@@ -28,5 +28,5 @@ export function formatBytes(locale: Locale, bytes: number): string {
   const units = ["byte", "kilobyte", "megabyte", "gigabyte"] as const;
   const power = Math.min(units.length - 1, bytes < 1000 ? 0 : Math.floor(Math.log10(bytes) / 3));
   const amount = bytes / 1000 ** power;
-  return new Intl.NumberFormat(tags[locale], { style: "unit", unit: units[power]!, unitDisplay: locale === "ar" ? "long" : "short", maximumFractionDigits: power > 0 && amount < 10 ? 1 : 0 }).format(amount);
+  return new Intl.NumberFormat(tags[locale], { style: "unit", unit: units[power]!, unitDisplay: locale === "ar" || power === 0 ? "long" : "short", maximumFractionDigits: power > 0 && amount < 10 ? 1 : 0 }).format(amount);
 }

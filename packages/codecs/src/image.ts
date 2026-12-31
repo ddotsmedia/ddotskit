@@ -37,6 +37,16 @@ export function resize(source: ImageBitmap | OffscreenCanvas, width: number, hei
   return result;
 }
 
+/** Fits a picture inside a square with equal space around it. The rest stays see-through. */
+export function placeIn(source: ImageBitmap, size: number, padding: number): OffscreenCanvas {
+  const room = Math.max(1, size - 2 * padding);
+  const scale = room / Math.max(source.width, source.height);
+  const fitted = resize(source, Math.max(1, Math.round(source.width * scale)), Math.max(1, Math.round(source.height * scale)));
+  const result = new OffscreenCanvas(size, size);
+  context(result).drawImage(fitted, Math.round((size - fitted.width) / 2), Math.round((size - fitted.height) / 2));
+  return result;
+}
+
 export function fillBackground(canvas: OffscreenCanvas, colour: string): void {
   const drawing = context(canvas);
   drawing.globalCompositeOperation = "destination-over";

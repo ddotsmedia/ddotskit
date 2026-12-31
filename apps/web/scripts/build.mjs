@@ -1,7 +1,7 @@
 // Bundles the workers on their own, so they can be served with their own security policy, then runs Next.js.
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -40,10 +40,11 @@ async function bundleWorker(name, entry) {
   for (const path of Object.keys(metafile.inputs)) inputs.add(path);
   return publish(name, "worker.js", outputFiles[0].contents);
 }
-const [files, pdf, tables, pdfView] = await Promise.all([
+const [files, pdf, tables, data, pdfView] = await Promise.all([
   bundleWorker("files", "@ddotskit/tools/worker"),
   bundleWorker("pdf", "@ddotskit/tools/pdf-worker"),
   bundleWorker("tables", "@ddotskit/tools/tables-worker"),
+  bundleWorker("data", "@ddotskit/tools/data-worker"),
   bundleWorker("pdf-view", "pdfjs-dist/legacy/build/pdf.worker.min.mjs"),
 ]);
 // Decoders, character maps and fonts for unusual PDF files. The page loads one only when a preview needs it.
@@ -61,8 +62,10 @@ for (const path of inputs) {
 const notices = [...shipped].map(([name, folder]) => {
   const { version, license } = JSON.parse(readFileSync(join(folder, "package.json"), "utf8"));
   const file = readdirSync(folder).find((candidate) => /^licen[cs]e(\.(md|txt))?$/i.test(candidate));
-  if (!file) throw new Error(`${name} has no licence file to include`);
-  return `${name} ${version} (${license})\n\n${readFileSync(join(folder, file), "utf8").trim()}\n`;
+  // Some packages leave the file out. Then a copy from their repository is kept here.
+  const own = join(root, "licences", `${name.replace("/", "__")}.txt`);
+  if (!file && !existsSync(own)) throw new Error(`${name} has no licence file to include`);
+  return `${name} ${version} (${license})\n\n${readFileSync(file ? join(folder, file) : own, "utf8").trim()}\n`;
 });
 writeFileSync(join(root, "public/licenses.txt"), notices.join(`\n${"-".repeat(72)}\n\n`));
 
@@ -76,6 +79,7 @@ execFileSync("next", [mode], {
     NEXT_PUBLIC_FILE_WORKER: files,
     NEXT_PUBLIC_PDF_WORKER: pdf,
     NEXT_PUBLIC_TABLE_WORKER: tables,
+    NEXT_PUBLIC_DATA_WORKER: data,
     NEXT_PUBLIC_PDF_VIEW_WORKER: pdfView,
     NEXT_PUBLIC_PDF_PARTS: `/engine/${pdfParts}/`,
     NEXT_PUBLIC_WEBP_ENCODER: publish("webp-encoder", "wasm", encoder),

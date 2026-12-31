@@ -20,13 +20,13 @@ A tool moves to Done only when its route, contract tests, limits, sample, guidan
 | T02 | Tables | Excel to CSV | Done in Phase 3, `apps/web/e2e/documents.spec.ts` |
 | T03 | Tables | Remove duplicates | Done in Phase 3, `apps/web/e2e/documents.spec.ts` |
 | T04 | Tables | Compare by key | Done in Phase 3, `apps/web/e2e/documents.spec.ts` |
-| D01 | Developer | Format JSON | Not started |
-| D02 | Developer | Validate JSON | Not started |
-| D03 | Developer | Compare JSON | Not started |
-| D04 | Developer | JSON to CSV | Not started |
-| G01 | Design | Palette from image | Not started |
-| G02 | Design | Contrast check | Not started |
-| G03 | Design | Favicon pack | Not started |
-| G04 | Design | Social sizes | Not started |
+| D01 | Developer | Format JSON | Done in Phase 4, `apps/web/e2e/developer.spec.ts` |
+| D02 | Developer | Validate JSON | Done in Phase 4, `apps/web/e2e/developer.spec.ts` |
+| D03 | Developer | Compare JSON | Done in Phase 4, `apps/web/e2e/developer.spec.ts` |
+| D04 | Developer | JSON to CSV | Done in Phase 4, `apps/web/e2e/developer.spec.ts` |
+| G01 | Design | Palette from image | Done in Phase 4, `apps/web/e2e/design.spec.ts` |
+| G02 | Design | Contrast check | Done in Phase 4, `apps/web/e2e/design.spec.ts` |
+| G03 | Design | Favicon pack | Done in Phase 4, `apps/web/e2e/design.spec.ts` |
+| G04 | Design | Social sizes | Done in Phase 4, `apps/web/e2e/design.spec.ts` |
 
 Done does not include the checks that need people: real phones, a screen reader and a native Arabic reviewer.

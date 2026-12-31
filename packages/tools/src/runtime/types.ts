@@ -16,6 +16,9 @@ const byExtension: Record<string, string> = {
   ".txt": "text/plain",
   ".json": "application/json",
   ".html": "text/html",
+  ".css": "text/css",
+  ".ico": "image/x-icon",
+  ".webmanifest": "application/manifest+json",
 };
 
 /** Windows reports ZIP and CSV files under types of its own, so the extension comes first. */
