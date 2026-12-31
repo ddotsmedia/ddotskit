@@ -64,7 +64,8 @@ test("crop works with a pointer, the keyboard, a fixed shape and a turned photog
   const size = page.getByTestId("crop-size");
   await expect(size).toHaveText("480 × 720");
   const corner = page.getByRole("button", { name: "Bottom right corner" });
-  await corner.scrollIntoViewIfNeeded();
+  // Clear of the bar at the bottom, which would otherwise take the pointer.
+  await corner.evaluate((element) => element.scrollIntoView({ block: "center" }));
   const box = (await corner.boundingBox())!;
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down();
