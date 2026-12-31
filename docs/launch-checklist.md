@@ -28,5 +28,22 @@ A tool moves to Done only when its route, contract tests, limits, sample, guidan
 | G02 | Design | Contrast check | Done in Phase 4, `apps/web/e2e/design.spec.ts` |
 | G03 | Design | Favicon pack | Done in Phase 4, `apps/web/e2e/design.spec.ts` |
 | G04 | Design | Social sizes | Done in Phase 4, `apps/web/e2e/design.spec.ts` |
+| I05 | Image | Rotate and flip | Done after launch preparation, `apps/web/e2e/more-tools.spec.ts` |
+| I06 | Image | Watermark | Done after launch preparation, `apps/web/e2e/more-tools.spec.ts` |
+| F05 | Files | Create and verify checksums | Done after launch preparation, `apps/web/e2e/more-tools.spec.ts` |
+| P05 | PDF | Images to PDF | Done after launch preparation, `apps/web/e2e/more-tools.spec.ts` |
+| P06 | PDF | Page numbers | Done after launch preparation, `apps/web/e2e/more-tools.spec.ts` |
+| P07 | PDF | Add a password | Done after launch preparation, `apps/web/e2e/more-tools.spec.ts` |
+| P08 | PDF | Remove a password | Done after launch preparation, `apps/web/e2e/more-tools.spec.ts` |
+| T05 | Tables | Join | Done after launch preparation, `apps/web/e2e/more-tools.spec.ts` |
+| T06 | Tables | Split by value | Done after launch preparation, `apps/web/e2e/more-tools.spec.ts` |
+| T07 | Tables | Choose columns | Done after launch preparation, `apps/web/e2e/more-tools.spec.ts` |
+| D05 | Developer | Encode and decode text | Done after launch preparation, `apps/web/e2e/more-tools.spec.ts` |
+| G05 | Design | QR code | Done after launch preparation, `apps/web/e2e/more-tools.spec.ts` |
+| T08 | Tables | Clean values | Done after launch preparation, `apps/web/e2e/more-tools.spec.ts` |
+| T09 | Tables | Summary | Done after launch preparation, `apps/web/e2e/more-tools.spec.ts` |
+| D06 | Developer | Compare texts | Done after launch preparation, `apps/web/e2e/more-tools.spec.ts` |
+| D07 | Developer | Decode a JWT | Done after launch preparation, `apps/web/e2e/more-tools.spec.ts` |
+| G06 | Design | Colour scale | Done after launch preparation, `apps/web/e2e/more-tools.spec.ts` |
 
 Done does not include the checks that need people: real phones, a screen reader and a native Arabic reviewer.

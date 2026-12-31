@@ -15,4 +15,5 @@ await build({
   define: { "import.meta.url": '"https://unused.invalid/"' },
 });
 copyFileSync("node_modules/@jsquash/webp/codec/enc/webp_enc_simd.wasm", "site/public/webp_enc.wasm");
-execFileSync("next", ["build", "site"], { stdio: "inherit", env: { ...process.env, NEXT_TELEMETRY_DISABLED: "1" } });
+// Started through Node.js itself, because Windows cannot run the `next` command file this way.
+execFileSync(process.execPath, ["node_modules/next/dist/bin/next", "build", "site"], { stdio: "inherit", env: { ...process.env, NEXT_TELEMETRY_DISABLED: "1" } });

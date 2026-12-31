@@ -36,10 +36,10 @@ export function imagePath(path: string, from: string, to: ImageType): string {
 type ImageTask = Extract<Task, { kind: "image" }>;
 
 /** Plans one output for each picture. `describe` may refuse a picture by returning a reason. */
-export function planEach(sources: readonly ReadySource[], describe: (image: ImageInfo) => Omit<ImageTask, "kind"> | "too-small"): Plan {
+export function planEach(sources: readonly ReadySource[], describe: (image: ImageInfo, source: ReadySource) => Omit<ImageTask, "kind"> | "too-small"): Plan {
   const problems: NonNullable<Plan["problems"]> = [];
   const drafts = sources.flatMap((source) => {
-    const task = describe(source.image!);
+    const task = describe(source.image!, source);
     if (task === "too-small") {
       problems.push({ sourceId: source.id, reason: task });
       return [];

@@ -17,7 +17,7 @@ export function CopyButton({ text, label, className, children }: { text: string 
   };
   return (
     <>
-      <button type="button" className={className} aria-label={label} onClick={() => void copy()}>{state ? (state === "copied" ? t.copy.done : t.copy.failed) : children}</button>
+      <button type="button" className={className} aria-label={label} disabled={text === ""} onClick={() => void copy()}>{state ? (state === "copied" ? t.copy.done : t.copy.failed) : children}</button>
       <span className="unseen" role="status">{state === "copied" ? t.copy.done : state === "failed" ? t.copy.failed : ""}</span>
     </>
   );

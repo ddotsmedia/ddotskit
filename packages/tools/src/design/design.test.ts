@@ -2,7 +2,7 @@ import { contrast, contrastText, fromOklch, nearestPassing, parseColour, toOklch
 import { findPalette } from "@ddotskit/codecs/palette";
 import { describe, expect, it } from "vitest";
 import * as fc from "fast-check";
-import { checkContrast, faviconTool, frameArea, middle, moveFrame, paletteText, socialSizeIds, socialSizes, socialTool } from "./index.ts";
+import { checkContrast, colourScale, faviconTool, frameArea, middle, moveFrame, paletteText, scaleText, socialSizeIds, socialSizes, socialTool } from "./index.ts";
 
 const hex = fc.integer({ min: 0, max: 0xffffff }).map((value) => `#${value.toString(16).padStart(6, "0")}`);
 
@@ -89,4 +89,21 @@ it("the favicon manifest names files that are in the pack", () => {
   expect(manifest).toMatchObject({ name: 'Dune "Lamps" Trading', short_name: "Dune" });
   for (const { src } of manifest.icons) expect(names).toContain(src);
   for (const [, address] of text("head.html").matchAll(/href="([^"]+)"/g)) expect(names).toContain(address);
+});
+
+describe("colour scale", () => {
+  it("keeps the person's colour and runs from light to dark, for every kind of colour", () => {
+    for (const hex of ["#6042de", "#ffffff", "#000000", "#ffff00", "#808080", "#0a0b0c", "#fefefe", "#ff0000", "#008060"]) {
+      const steps = colourScale(hex);
+      expect(steps.filter(({ own }) => own).map(({ colour }) => colour)).toEqual([hex]);
+      const lights = steps.map(({ colour }) => toOklch(colour).l);
+      lights.slice(1).forEach((light, at) => expect(light).toBeLessThanOrEqual(lights[at]! + 0.002));
+    }
+  });
+  it("writes CSS, Tailwind and JSON", () => {
+    const steps = colourScale("#6042de");
+    expect(scaleText(steps, { name: "brand", format: "css" })).toMatch(/^:root \{\n {2}--brand-50: #[0-9a-f]{6};\n[^]*\n\}\n$/);
+    expect(scaleText(steps, { name: "brand", format: "tailwind" })).toContain("@theme {\n  --color-brand-50:");
+    expect(Object.keys((JSON.parse(scaleText(steps, { name: "brand", format: "json" })) as { brand: object }).brand)).toHaveLength(11);
+  });
 });

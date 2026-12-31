@@ -1,8 +1,8 @@
 import { decodeRecipe, encodeRecipe } from "@ddotskit/engine";
 import { describe, expect, it } from "vitest";
 import { toolIds, tools } from "./catalog.ts";
-import { newNames, renameTool, sameContent, duplicatesTool, createZipTool, extractZipTool } from "./files/index.ts";
-import { compressTool, convertTool, cropArea, cropTool, dragArea, largestArea, resizedTo, resizeTool, toShares } from "./image/index.ts";
+import { agrees, checksumLines, checksumOf, checksumTool, newNames, readExpected, renameTool, sameContent, duplicatesTool, createZipTool, extractZipTool } from "./files/index.ts";
+import { compressTool, convertTool, cropArea, cropTool, dragArea, largestArea, resizedTo, resizeTool, toShares, turnTool, watermarkTool } from "./image/index.ts";
 import type { ReadySource } from "./runtime/workflow.ts";
 
 const file = (path: string, more: Partial<ReadySource> = {}): ReadySource => ({ id: path, path, type: "text/plain", bytes: 10, modified: new Date(2026, 0, 5).getTime(), ...more });
@@ -117,4 +117,44 @@ it("extract ZIP refuses unsafe entries and says why", () => {
   expect(kept.outputs.map(({ name }) => name)).toEqual(["docs/a.txt", "b/a.txt"]);
   expect(kept.problems?.map(({ entry, reason }) => [entry, reason])).toEqual([["../../evil.sh", "unsafe-path"], ["/etc/passwd", "unsafe-path"], ["secret.txt", "encrypted"], ["link", "link"]]);
   expect(extractZipTool.plan([archive], { keepFolders: false }, {}).outputs.map(({ name }) => name)).toEqual(["a.txt", "a-2.txt"]);
+});
+
+describe("rotate and flip", () => {
+  const sources = [picture("a.jpg", 400, 300), picture("b.png", 10, 20, "image/png")];
+  it("adds the turn of one picture to the turn of all", () => {
+    const { outputs } = turnTool.plan(sources, turnTool.defaults, { turns: { "b.png": 90 } });
+    expect(outputs.map(({ name, width, height, task }) => [name, width, height, task?.kind === "image" && task.turned?.turn])).toEqual([["a.jpg", 300, 400, 90], ["b.png", 10, 20, 180]]);
+  });
+  it("leaves out pictures that stay as they are", () => {
+    const none = { ...turnTool.defaults, turn: 0 as const };
+    expect(turnTool.plan(sources, none, {}).outputs).toEqual([]);
+    expect(turnTool.plan(sources, none, { turns: { "a.jpg": 270 } }).outputs.map(({ name }) => name)).toEqual(["a.jpg"]);
+    expect(turnTool.plan(sources, { ...none, flipX: true }, {}).outputs).toHaveLength(2);
+  });
+});
+
+it("watermark needs some text", () => {
+  expect(watermarkTool.settingsSchema.safeParse({ ...watermarkTool.defaults, text: "  " }).success).toBe(false);
+  expect(watermarkTool.plan([picture("a.jpg", 4, 3)], watermarkTool.defaults, {}).outputs[0]).toMatchObject({ name: "a.jpg", width: 4, height: 3, task: { mark: { text: "© 2026", place: "se" } } });
+});
+
+describe("checksums", () => {
+  const [a, b] = ["a".repeat(64), "b".repeat(64)];
+  it("reads a checksum alone, with a label and in both usual lists", () => {
+    expect(readExpected(`${a.toUpperCase()}\nSHA-256: ${b}\n${a}  file one.zip\n${b} *two.zip\nSHA256 (three.zip) = ${a}\nnothing here\nabc123`)).toEqual([{ hash: a }, { hash: b }, { hash: a, name: "file one.zip" }, { hash: b, name: "two.zip" }, { hash: a, name: "three.zip" }]);
+    expect([40, 64, 96, 128].map((length) => checksumOf({ hash: "0".repeat(length) }))).toEqual(["SHA-1", "SHA-256", "SHA-384", "SHA-512"]);
+    expect(readExpected("0".repeat(50))).toEqual([]);
+  });
+  it("goes by the file name when the list has one", () => {
+    const file = { path: "folder/two.zip", fingerprint: a };
+    expect(agrees([{ hash: a, name: "one.zip" }, { hash: b, name: "two.zip" }], file)).toBe(false);
+    expect(agrees([{ hash: a, name: "two.zip" }], file)).toBe(true);
+    expect(agrees([{ hash: a }], file)).toBe(true);
+    expect(agrees([{ hash: b }], file)).toBe(false);
+    expect(agrees([{ hash: b, name: "other.zip" }], file)).toBeUndefined();
+  });
+  it("writes the list that other programs check", () => {
+    expect(checksumLines([{ path: "x/a.txt", fingerprint: a }, { path: "b.txt", fingerprint: b }])).toBe(`${a}  x/a.txt\n${b}  b.txt\n`);
+    expect(checksumTool.plan([file("a.txt", { fingerprint: a })], checksumTool.defaults, {}).outputs[0]).toMatchObject({ name: "SHA256SUMS.txt" });
+  });
 });

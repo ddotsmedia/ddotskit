@@ -1,8 +1,9 @@
 import { writeIco, readIco } from "@ddotskit/codecs/ico";
-import { crop, encode, encodeWithin, fillBackground, placeIn, resize } from "@ddotskit/codecs/image";
+import { addMark, crop, encode, encodeWithin, fillBackground, placeIn, resize, turned as turnPicture } from "@ddotskit/codecs/image";
 import { findPalette } from "@ddotskit/codecs/palette";
-import { probeImage, type ImageInfo } from "@ddotskit/codecs/probe";
+import { probeImage } from "@ddotskit/codecs/probe";
 import { ArchiveError, extractEntry, readArchive, verifyZip, writeZip } from "@ddotskit/codecs/zip";
+import { probeFile } from "./probe-file.ts";
 import type { EncoderMessage, InspectFailure, Result, WorkerRequest } from "./protocol.ts";
 import { Refusal, send, serve } from "./serve.ts";
 import type { Facts, Task } from "./workflow.ts";
@@ -21,11 +22,11 @@ function loadWebpEncoder(): Promise<WebAssembly.Module> {
 async function inspect({ input: { file }, inspection, limits, options }: Extract<WorkerRequest, { type: "inspect" }>): Promise<Facts | InspectFailure> {
   switch (inspection) {
     case "image": {
-      const image = await probe(file);
+      const image = await probeFile(file);
       return image ? { image } : "damaged";
     }
     case "palette": {
-      const image = await probe(file);
+      const image = await probeFile(file);
       if (!image) return "damaged";
       if (limits.maxPixelsPerFile !== undefined && image.width * image.height > limits.maxPixelsPerFile) return { image };
       const bitmap = await createImageBitmap(file).catch(() => undefined);
@@ -40,7 +41,7 @@ async function inspect({ input: { file }, inspection, limits, options }: Extract
       return { image, palette: findPalette(context.getImageData(0, 0, width, height).data, options?.palette?.count ?? 6) };
     }
     case "content": {
-      const digest = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
+      const digest = await crypto.subtle.digest(options?.checksum ?? "SHA-256", await file.arrayBuffer());
       return { fingerprint: Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("") };
     }
     case "archive":
@@ -53,12 +54,6 @@ async function inspect({ input: { file }, inspection, limits, options }: Extract
     default:
       throw new Refusal("process");
   }
-}
-
-async function probe(file: File): Promise<ImageInfo | undefined> {
-  // Most headers are near the start, so a large file is only read in full when needed.
-  const start = probeImage(new Uint8Array(await file.slice(0, 256 * 1024).arrayBuffer()));
-  return start ?? (file.size > 256 * 1024 ? probeImage(new Uint8Array(await file.arrayBuffer())) : undefined);
 }
 
 /** Reopens the finished file and compares it with the plan. */
@@ -75,10 +70,11 @@ async function verify(content: Blob, type: string, width: number, height: number
   }
 }
 
-async function makeImage(bitmap: ImageBitmap, { area, width, height, format, quality, background, limit }: ImageTask): Promise<Result> {
-  const part = area && crop(bitmap, area);
+async function makeImage(bitmap: ImageBitmap, { area, turned, mark, width, height, format, quality, background, limit }: ImageTask): Promise<Result> {
+  const part = area ? crop(bitmap, area) : turned && turnPicture(bitmap, turned);
   const canvas = part && part.width === width && part.height === height ? part : resize(part ?? bitmap, width, height);
   if (format === "image/jpeg") fillBackground(canvas, background);
+  if (mark) addMark(canvas, mark);
   let result: Result;
   if (limit) {
     const { fits, ...limited } = await encodeWithin(canvas, { type: format, loadWebpEncoder, ...limit });

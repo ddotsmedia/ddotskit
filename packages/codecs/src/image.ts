@@ -1,4 +1,5 @@
 import encodeWebp, { init as initWebp } from "@jsquash/webp/encode.js";
+import { drawMark, type Mark } from "./mark.ts";
 import type { ImageType } from "./probe.ts";
 import { withoutNotes } from "./strip.ts";
 
@@ -22,6 +23,32 @@ export function crop(source: ImageBitmap, { x, y, width, height }: Area): Offscr
   const result = new OffscreenCanvas(width, height);
   context(result).drawImage(source, x, y, width, height, 0, 0, width, height);
   return result;
+}
+
+export interface Turning {
+  /** Clockwise, in quarter turns of 90 degrees. */
+  turn: number;
+  /** Mirrors the turned picture from left to right. */
+  flipX: boolean;
+  /** Mirrors the turned picture from top to bottom. */
+  flipY: boolean;
+}
+
+/** Turns first and mirrors second, as the person sees it. Every pixel is kept. */
+export function turned(source: ImageBitmap, { turn, flipX, flipY }: Turning): OffscreenCanvas {
+  const onSide = turn % 180 !== 0;
+  const result = new OffscreenCanvas(onSide ? source.height : source.width, onSide ? source.width : source.height);
+  const drawing = context(result);
+  drawing.imageSmoothingEnabled = false;
+  drawing.translate(result.width / 2, result.height / 2);
+  drawing.scale(flipX ? -1 : 1, flipY ? -1 : 1);
+  drawing.rotate((turn * Math.PI) / 180);
+  drawing.drawImage(source, -source.width / 2, -source.height / 2);
+  return result;
+}
+
+export function addMark(canvas: OffscreenCanvas, mark: Mark): void {
+  drawMark(context(canvas), canvas.width, canvas.height, mark);
 }
 
 /** Shrinks by halves first, because one large step drops detail and leaves jagged edges. */

@@ -12,6 +12,12 @@ describe("findTools", () => {
       "resize-images", "extract-zip", "convert-images", "find-duplicate-files", "crop-images", "rename-files", "compress-images",
     ]);
   });
+  it("finds the later tools by what people call them", () => {
+    expect(["jpg to pdf", "encrypt pdf", "unlock pdf", "page numbers", "wifi", "base64", "sha256", "mirror", "copyright", "merge csv", "remove columns"].map((query) => first(query))).toEqual([
+      "images-to-pdf", "protect-pdf", "remove-pdf-password", "number-pdf-pages", "qr-code", "encode-text", "file-checksums", "rotate-images", "watermark-images", "join-tables", "choose-columns",
+    ]);
+    expect(["واي فاي", "دمج جداول", "تشفير"].map((query) => first(query, ar))).toEqual(["qr-code", "join-tables", "protect-pdf"]);
+  });
   it("understands a whole request", () => {
     expect(findTools(toolCards, en.tools, "make a photo smaller").slice(0, 2).map(({ slug }) => slug).sort()).toEqual(["compress-images", "resize-images"]);
   });
