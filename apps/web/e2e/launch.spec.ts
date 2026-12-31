@@ -1,11 +1,12 @@
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
+import { once } from "node:events";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
 import { addFiles, chooseFiles, outcome, photographs } from "./pack.ts";
 
-const settings = async (page: Page) => {
-  await page.goto("/settings/");
+const settings = async (page: Page, site = "") => {
+  await page.goto(`${site}/settings/`);
   await expect(page.getByRole("heading", { name: "Use without internet" })).toBeVisible();
 };
 const download = async (page: Page, studio: string) => {
@@ -13,12 +14,30 @@ const download = async (page: Page, studio: string) => {
   await expect(page.getByRole("button", { name: `Remove ${studio}` })).toBeVisible({ timeout: 25_000 });
 };
 
-test("a downloaded studio works without internet, and its worker stays blocked", async ({ page, context }) => {
-  await settings(page);
+test("a downloaded studio works without internet, and its worker stays blocked", async ({ page }) => {
+  // A server of its own, which really stops. Playwright's offline switch does not reach the service worker in Firefox.
+  const port = 4300 + test.info().workerIndex;
+  const site = `http://localhost:${port}`;
+  const server = spawn(process.execPath, ["scripts/serve.mjs", "out", String(port)]);
+  const stop = async () => {
+    if (server.exitCode !== null || server.signalCode !== null) return;
+    server.kill("SIGKILL");
+    await once(server, "exit");
+  };
+  try {
+    await expect.poll(() => fetch(site).then(({ ok }) => ok, () => false)).toBe(true);
+    await workOffline(page, site, stop);
+  } finally {
+    await stop();
+  }
+});
+async function workOffline(page: Page, site: string, stop: () => Promise<void>) {
+  await settings(page, site);
   await download(page, "Developer");
-  await context.setOffline(true);
+  await stop();
+  await expect(fetch(site)).rejects.toThrow();
   // Straight to a tool that was never opened, with a full page load.
-  await page.goto("/tools/json-to-csv/");
+  await page.goto(`${site}/tools/json-to-csv/`);
   await page.getByLabel("Or paste your JSON here").fill('[{"a": 1}, {"a": 2}]');
   await page.getByRole("button", { name: "Use this text" }).click();
   await page.getByRole("button", { name: "Make 1 file" }).click();
@@ -32,13 +51,13 @@ test("a downloaded studio works without internet, and its worker stays blocked",
   expect(policy.length).toBeGreaterThan(0);
   expect(new Set(policy)).toEqual(new Set(["default-src 'none'; script-src 'wasm-unsafe-eval'; connect-src 'none'"]));
   // A tool of another studio explains itself and offers what works.
-  await page.goto("/ar/tools/merge-pdf/");
+  await page.goto(`${site}/ar/tools/merge-pdf/`);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("أنت غير متصل");
-  await page.goto("/tools/merge-pdf/");
+  await page.goto(`${site}/tools/merge-pdf/`);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("You are not connected");
   await page.getByRole("link", { name: "Format JSON" }).click();
   await expect(page.getByRole("button", { name: "Choose JSON files" })).toBeEnabled();
-});
+}
 
 test("studios can be removed one by one and with all other data", async ({ page }) => {
   await settings(page);
