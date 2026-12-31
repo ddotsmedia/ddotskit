@@ -3,8 +3,8 @@ import { dirname } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import { addFiles, chooseFiles, edge, exportPack, make, outcome, photographs, python } from "./pack.ts";
 
-/** WebKit writes this as a warning when pdf.js looks for a feature that it does not need. */
-const isRoutine = (text: string) => text.startsWith("This document is not cross-origin isolated");
+/** Notes that WebKit and Firefox write as warnings while pdf.js draws. Neither is about the file. */
+const isRoutine = (text: string) => text.startsWith("This document is not cross-origin isolated") || text.includes("The execution of microtasks on this page was reordered");
 const secret = /photo-0|damaged|no-pixels|sesame|salaries|Haddad/;
 
 /** Records everything a page sends, writes to the console or stores. */
