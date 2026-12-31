@@ -46,7 +46,10 @@ async function answer(request) {
   const { pathname } = new URL(request.url);
   if (/^\/(engine|_next\/static)\//.test(pathname)) return (await find(request)) ?? fetch(request);
   try {
-    return await fetch(request);
+    const response = await fetch(request);
+    // The owner's settings change without a new version, so the last ones are kept.
+    if (pathname === "/site.json" && response.ok && (await installed(current)).length > 0) await (await caches.open(current)).put(pathname, response.clone());
+    return response;
   } catch (error) {
     const kept = await find(request);
     if (kept) return kept;

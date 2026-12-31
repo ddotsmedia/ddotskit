@@ -1,4 +1,5 @@
 "use client";
+import { useSite } from "../site/site.ts";
 import { useShortcuts } from "../storage/shortcuts.ts";
 import { useLanguage } from "./language.tsx";
 import { studios, type ToolCard } from "./tool-cards.ts";
@@ -14,7 +15,9 @@ interface ToolGroupsProps {
 export function ToolGroups({ cards, onFollow, level }: ToolGroupsProps) {
   const { t } = useLanguage();
   const { favourites, recent } = useShortcuts();
-  const own = [...new Set([...favourites, ...recent])].flatMap((slug) => cards.find((card) => card.slug === slug) ?? []);
+  const pick = (slugs: Iterable<string>) => [...slugs].flatMap((slug) => cards.find((card) => card.slug === slug) ?? []);
+  const own = pick(new Set([...favourites, ...recent]));
+  const featured = pick(useSite().featured);
   const Title = level === 2 ? "h2" : "h3";
   const follow = onFollow && { onFollow };
   return (
@@ -25,12 +28,21 @@ export function ToolGroups({ cards, onFollow, level }: ToolGroupsProps) {
           <ToolList cards={own} compact level={level === 2 ? 3 : 4} {...follow} />
         </section>
       )}
-      {studios.map((studio) => (
-        <section key={studio}>
-          <Title>{t.catalog.studios[studio]}</Title>
-          <ToolList cards={cards.filter((card) => card.studio === studio)} level={level === 2 ? 3 : 4} {...follow} />
+      {featured.length > 0 && (
+        <section data-featured>
+          <Title>{t.catalog.featured}</Title>
+          <ToolList cards={featured} level={level === 2 ? 3 : 4} {...follow} />
         </section>
-      ))}
+      )}
+      {studios.map((studio) => {
+        const group = cards.filter((card) => card.studio === studio);
+        return group.length > 0 && (
+          <section key={studio}>
+            <Title>{t.catalog.studios[studio]}</Title>
+            <ToolList cards={group} level={level === 2 ? 3 : 4} {...follow} />
+          </section>
+        );
+      })}
     </div>
   );
 }

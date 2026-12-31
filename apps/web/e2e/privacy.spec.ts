@@ -7,6 +7,9 @@ import { addFiles, chooseFiles, edge, exportPack, make, outcome, photographs, py
 const isRoutine = (text: string) => text.startsWith("This document is not cross-origin isolated") || text.includes("The execution of microtasks on this page was reordered");
 const secret = /photo-0|damaged|no-pixels|sesame|salaries|Haddad/;
 
+/** Opens a page and waits for the owner's settings, which every page reads once and before any file is added. */
+const open = (page: Page, address: string) => Promise.all([page.waitForResponse("**/site.json"), page.goto(address)]);
+
 /** Records everything a page sends, writes to the console or stores. */
 function watch(page: Page) {
   const requests: { method: string; url: string; body: string | null }[] = [];
@@ -41,7 +44,7 @@ function watch(page: Page) {
 
 test("nothing about a file leaves the page, the console or the browser's storage", async ({ page }) => {
   const watched = watch(page);
-  await page.goto("/website-image-pack/");
+  await open(page, "/website-image-pack/");
   await expect(page.getByRole("button", { name: "Choose photographs" })).toBeVisible();
   const before = watched.requests.length;
   await addFiles(page, [...photographs.slice(0, 3), edge("damaged.jpg"), edge("no-pixels.jpg")]);
@@ -53,7 +56,7 @@ test("nothing about a file leaves the page, the console or the browser's storage
 
 test("pasted text stays on the page", async ({ page }) => {
   const watched = watch(page);
-  await page.goto("/tools/format-json/");
+  await open(page, "/tools/format-json/");
   await expect(page.getByRole("button", { name: "Choose JSON files" })).toBeEnabled();
   const before = watched.requests.length;
   await page.getByLabel("Or paste your JSON here").fill('{"salaries": {"Haddad": 1,}}');
@@ -71,7 +74,7 @@ test("neither a PDF, its password nor a table leaves the page", async ({ page })
   mkdirSync(dirname(locked), { recursive: true });
   python("make_document.py", "locked", locked);
   writeFileSync(table, "id,name\n1,Haddad\n1,Haddad\n");
-  await page.goto("/tools/merge-pdf/");
+  await open(page, "/tools/merge-pdf/");
   await expect(page.getByRole("button", { name: "Choose PDF files" })).toBeEnabled();
   let before = watched.requests.length;
   await chooseFiles(page, "Choose PDF files", [locked]);
@@ -81,7 +84,7 @@ test("neither a PDF, its password nor a table leaves the page", async ({ page })
   await page.getByRole("button", { name: "Make 1 file" }).click();
   await expect(outcome(page)).toHaveText("1 file is ready");
   await watched.check(before);
-  await page.goto("/tools/remove-duplicate-rows/");
+  await open(page, "/tools/remove-duplicate-rows/");
   await expect(page.getByRole("button", { name: "Choose CSV or Excel files" })).toBeEnabled();
   before = watched.requests.length;
   await chooseFiles(page, "Choose CSV or Excel files", [table]);

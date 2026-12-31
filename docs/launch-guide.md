@@ -7,7 +7,8 @@ Everything that can be done without a decision, a device or an account of the ow
 - [ ] The name and domain, checked for trademarks in the UAE and the target countries
 - [ ] Where the website is hosted. It is a folder of files and needs no database
 - [ ] The licence of the public code, or a private repository. Without a licence, others may read the code but not use it
-- [ ] A contact address and legal text (terms, company details) approved by a lawyer
+- [ ] A contact address and legal text (terms, company details) approved by a lawyer. Enter them in the [admin panel](admin-panel.md)
+- [ ] Whether the admin panel runs on the server or only on your own computer
 
 ## 2. Checks that need people
 

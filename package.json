@@ -12,6 +12,8 @@
     "dev": "pnpm --filter @ddotskit/web dev",
     "build": "pnpm --filter @ddotskit/web build",
     "preview": "pnpm --filter @ddotskit/web preview",
+    "admin": "pnpm --filter @ddotskit/admin start",
+    "admin:reset": "pnpm --filter @ddotskit/admin run reset",
     "e2e": "pnpm --filter @ddotskit/web e2e",
     "storybook": "pnpm --filter @ddotskit/ui storybook",
     "trials": "pnpm --filter @ddotskit/trials trials"

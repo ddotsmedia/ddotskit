@@ -50,5 +50,7 @@ export const headerRules = [
   { path: "/engine/*", headers: { "Content-Security-Policy": workerPolicy, "Cache-Control": forever } },
   { path: "/_next/static/*", headers: { "Cache-Control": forever } },
   { path: "/sw.js", headers: { "Content-Security-Policy": offlinePolicy, "Cache-Control": "no-cache" } },
+  // The owner can change it at any moment.
+  { path: "/site.json", headers: { "Cache-Control": "no-cache" } },
 ];
 export const headersFor = (pathname) => Object.assign({}, ...headerRules.filter(({ path }) => (path.endsWith("*") ? pathname.startsWith(path.slice(0, -1)) : pathname === path)).map(({ headers }) => headers));

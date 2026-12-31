@@ -1,11 +1,13 @@
 "use client";
 import type { Workflow } from "@ddotskit/tools/runtime";
+import { useCards } from "../site/site.ts";
 import { useLanguage } from "./language.tsx";
 import type { Slug, ToolCard } from "./tool-cards.ts";
 import { ToolList } from "./tool-list.tsx";
 
-export function Guide({ slug, limits, also }: { slug: Slug; limits: Workflow["limits"]; also: readonly ToolCard[] }) {
+export function Guide({ slug, limits, also: related }: { slug: Slug; limits: Workflow["limits"]; also: readonly ToolCard[] }) {
   const { t, say, bytes, number } = useLanguage();
+  const also = useCards(related);
   const { steps, notes } = t.tools[slug];
   const { maxFiles, maxBytesPerFile, maxTotalBytes, maxPixelsPerFile, maxEntries, maxExpandedBytes, maxPagesPerFile, maxCells } = limits;
   // A tool that takes no files has nothing to limit.

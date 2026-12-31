@@ -5,11 +5,13 @@ import { useRouter } from "next/navigation";
 import { useLanguage } from "../components/language.tsx";
 import { toolPage, type Slug } from "../components/tool-cards.ts";
 import { ToolGlyph } from "../components/tool-glyph.tsx";
+import { useSite } from "../site/site.ts";
 import { lastPart } from "./files.ts";
 import { openInTool } from "./open-in-tool.ts";
 
 export function ContinueWith({ workflow, state }: { workflow: Workflow; state: Snapshot<unknown> }) {
   const { t, to } = useLanguage();
+  const { off } = useSite();
   const router = useRouter();
   const ready = state.outputs.flatMap((output) => {
     const result = state.results.get(output.id);
@@ -17,7 +19,7 @@ export function ContinueWith({ workflow, state }: { workflow: Workflow; state: S
   });
   // Create ZIP hands over an archive, not the files on screen.
   if (ready.length === 0 || workflow.archive) return null;
-  const next = tools.continuations(workflow).filter((tool) => tool.slug !== workflow.slug && ready.length <= tool.limits.maxFiles && ready.every(({ output }) => accepts(tool.acceptedTypes, output.type)));
+  const next = tools.continuations(workflow).filter((tool) => tool.slug !== workflow.slug && !off.includes(tool.slug) && ready.length <= tool.limits.maxFiles && ready.every(({ output }) => accepts(tool.acceptedTypes, output.type)));
   if (next.length === 0) return null;
   const open = (slug: string) => {
     const modified = new Map(state.sources.map(({ id, file }) => [id, file.lastModified]));

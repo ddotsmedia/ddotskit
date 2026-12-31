@@ -45,7 +45,7 @@ export function finish(out, siteUrl) {
     writeFileSync(join(out, "robots.txt"), "User-agent: *\nDisallow: /\n");
     return;
   }
-  const english = pages.filter((path) => path.endsWith("index.html") && !/^(ar|_not-found)\//.test(path)).map((path) => `/${path.replace(/index\.html$/, "")}`).filter((page) => page !== "/offline/").sort();
+  const english = pages.filter((path) => path.endsWith("index.html") && !/^(ar|_not-found)\//.test(path)).map((path) => `/${path.replace(/index\.html$/, "")}`).filter((page) => !["/offline/", "/legal/"].includes(page)).sort();
   const full = (path) => new URL(path, siteUrl).href;
   const entry = (address, page) => `<url><loc>${full(address)}</loc><xhtml:link rel="alternate" hreflang="en" href="${full(page)}"/><xhtml:link rel="alternate" hreflang="ar" href="${full(`/ar${page}`)}"/></url>`;
   writeFileSync(join(out, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${english.flatMap((page) => [entry(page, page), entry(`/ar${page}`, page)]).join("\n")}\n</urlset>\n`);

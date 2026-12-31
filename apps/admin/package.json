@@ -1,0 +1,20 @@
+{
+  "name": "@ddotskit/admin",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node src/main.ts",
+    "reset": "node src/main.ts reset",
+    "typecheck": "tsc",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@ddotskit/site": "workspace:*",
+    "@ddotskit/tools": "workspace:*",
+    "@ddotskit/ui": "workspace:*",
+    "@fontsource-variable/anek-latin": "6.0.1",
+    "@fontsource/ibm-plex-sans-arabic": "6.0.0"
+  },
+  "devDependencies": { "@types/node": "24.10.1", "typescript": "6.0.3", "vitest": "5.1.2" }
+}

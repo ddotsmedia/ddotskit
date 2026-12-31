@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "node scripts/build.mjs dev",
     "build": "node scripts/build.mjs",
-    "preview": "node scripts/serve.mjs out 4180",
+    "preview": "node scripts/serve.mjs out 4180 ../admin/data/public/site.json",
     "typecheck": "tsc",
     "test": "vitest run",
     "texts": "node scripts/texts.mjs",
@@ -16,6 +16,7 @@
     "@cantoo/pdf-lib": "2.11.1",
     "@ddotskit/codecs": "workspace:*",
     "@ddotskit/engine": "workspace:*",
+    "@ddotskit/site": "workspace:*",
     "@ddotskit/tools": "workspace:*",
     "@ddotskit/ui": "workspace:*",
     "@fontsource-variable/anek-latin": "6.0.1",
